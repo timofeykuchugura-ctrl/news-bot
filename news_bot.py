@@ -29,6 +29,7 @@ FALLBACK_MODELS = [
     if model.strip()
 ]
 
+# ========================= ПРАВИЛА И ИСТОЧНИКИ =========================
 # Подпись под каждым постом. Текст кликабельный.
 FOOTER_TEXT = "ПОДПИСАТЬСЯ: TIMNEWS↩️"
 FOOTER_URL = "https://t.me/timnews_roblox"
@@ -47,7 +48,7 @@ MAX_CANDIDATES = 70
 ALLOW_PLATFORM_NEWS = True
 # Игра считается популярной, если в топах Roblox у неё не меньше столько игроков онлайн.
 MIN_LIVE_PLAYERS = 5000
-FILTER_VERSION = 6
+FILTER_VERSION = 7
 
 # Заголовки как у обычного браузера: так сайты реже блокируют бота (ошибка 403).
 UA = {
@@ -79,6 +80,12 @@ GOOGLE_GENERIC_QUERIES = [
     "Roblox testing new feature chat avatar",
     "Roblox platform event free items",
     "Roblox working on new feature",
+    "Roblox lawsuit attorney general",
+    "Roblox child safety",
+    "Roblox scam malware cheats",
+    "Roblox leak insider",
+    "Roblox Steam",
+    "Roblox ban country",
 ]
 # Если у новости нет картинки, берём иконку игры с Roblox.
 UNIVERSE_IDS = {}
@@ -94,6 +101,11 @@ GENERAL_FEEDS = {
     "Eurogamer": "https://www.eurogamer.net/feed",
     "Insider Gaming": "https://insider-gaming.com/feed/",
     "Pocket Gamer": "https://www.pocketgamer.com/rss/",
+    "Cybernews": "https://cybernews.com/feed/",
+    "BleepingComputer": "https://www.bleepingcomputer.com/feed/",
+    "The Verge": "https://www.theverge.com/rss/index.xml",
+    "TechCrunch": "https://techcrunch.com/feed/",
+    "Engadget": "https://www.engadget.com/rss.xml",
 }
 # Ленты платформы (используются только при ALLOW_PLATFORM_NEWS = True).
 PLATFORM_FEEDS = {
@@ -161,16 +173,18 @@ PLATFORM_SIGNAL = re.compile(
     r"\b(tests?|testing|rolls? out|rolling out|rollout|now available|available now|"
     r"redesign(?:ed)?|revamp(?:ed)?|new look|new features?|features?|beta|preview|"
     r"working on|in development|coming soon|spotted|leak(?:s|ed)?|sneak peek|teaser|"
+    r"insiders?|found in (?:the )?code|datamin\w*|rumou?rs?|reportedly|steam|"
     r"chat|channels?|emoji|emotes?|avatars?|communit(?:y|ies)|friends?|voice|"
     r"great build|platform[- ]wide|free (?:items?|ugc|avatars?|rewards?)|events?|"
+    r"lawsuits?|sued|sues|attorney general|investigation|court|bans?|banned|blocks?|blocked|"
+    r"safety|parental controls?|age (?:checks?|verification)|moderation|"
+    r"scams?|malware|phishing|cheats?|hack(?:s|ed|ers?)?|"
     r"updates?|updated|adds?|added|introduc(?:es|ed|ing)?|launch(?:es|ed)?|unveil(?:s|ed)?)\b",
     re.I,
 )
-# Не нужно: бизнес, суды и всё для разработчиков.
+# Не нужно: только финансы и акции (суды, безопасность и утечки теперь можно).
 BUSINESS_RE = re.compile(
-    r"\b(lawsuits?|sued|sues|attorney general|investigation|stock|shares|earnings|revenue|"
-    r"investors?|analysts?|acquisition|layoffs?|settle(?:s|ment)?|fined?|regulators?|"
-    r"senators?|congress)\b",
+    r"\b(stock|shares|earnings|revenue|investors?|analysts?|acquisition|layoffs?|price target)\b",
     re.I,
 )
 DEV_RE = re.compile(
@@ -181,6 +195,23 @@ DEV_RE = re.compile(
 
 # Картинки, которые не годятся для поста (смайлики, аватарки, иконки).
 BAD_IMAGE_RE = re.compile(r"emoji|twemoji|smilies|avatar|gravatar|favicon|logo-?small", re.I)
+
+# Какие новости выбирает Gemini (этот текст вставляется в запрос).
+PROMPT_CATEGORIES = """ПОДХОДЯТ новости пяти видов:
+1) обновления популярных игр: патчи, сезоны, новые карты, режимы, боссы, питомцы,
+   оружие, механики;
+2) бесплатные вещи и награды: бесплатные предметы, питомцы, UGC;
+3) ивенты, коллаборации и временные активности, в том числе общие ивенты платформы;
+4) новости платформы Roblox для игроков: новые функции и тесты (чат, эмодзи, аватары,
+   сообщества, друзья, интерфейс), утечки и находки инсайдеров в коде, разработка новых функций;
+5) важное про безопасность и закон: иски и решения против Roblox, запреты и блокировки,
+   правила для детей, мошенничество, читы и вредоносные программы под видом Roblox.
+
+НЕ ПОДХОДЯТ: гайды, туториалы, tier-листы, списки и промокоды; финансы, акции и отчёты
+компании; инструменты для разработчиков (Studio, API, скрипты); мерч, розыгрыши,
+конкурсы, подарочные карты и мероприятия вне игр; обзоры, рекламные описания игр
+и пустые анонсы; игры не из Roblox.
+Предпочитай самые интересные и обсуждаемые новости."""
 
 
 # ========================= СОСТОЯНИЕ =========================
@@ -706,19 +737,7 @@ def choose_many(items, state, count):
 Если несколько сайтов пишут об одном событии, выбери только один материал.
 Не выбирай повторы уже опубликованных новостей.
 
-ПОДХОДЯТ новости четырёх видов:
-1) обновления популярных игр: патчи, сезоны, новые карты, режимы, боссы, питомцы,
-   оружие, механики;
-2) бесплатные вещи и награды: бесплатные предметы, питомцы, UGC;
-3) ивенты, коллаборации и временные активности, в том числе общие ивенты платформы;
-4) новости платформы Roblox для игроков: новые функции и тесты (чат, эмодзи, аватары,
-   сообщества, друзья, интерфейс), утечки и разработка новых функций.
-
-НЕ ПОДХОДЯТ: гайды, туториалы, tier-листы, списки и промокоды; бизнес-новости, суды,
-акции и финансы; инструменты для разработчиков (Studio, API, скрипты); мерч, розыгрыши,
-конкурсы, подарочные карты и мероприятия вне игр; обзоры, рекламные описания игр
-и пустые анонсы; игры не из Roblox.
-Предпочитай самые интересные новости про популярные игры и новые функции платформы.
+{PROMPT_CATEGORIES}
 Расположи выбранные новости по важности.
 
 Заголовки:
