@@ -33,7 +33,8 @@
   "https://news.google.com/rss/articles/CBMifkFVX3lxTE8xdU1VY1BRcUlEZWtSdHNyXzZ6dS1DemRjLWJ4OW9veXIwMERWczdxbE9LN2s3OE15eUlEc3ctNTRKdHhlekVxU3lxbU1JSjNJUXQ0RnR3VzVZdzJTV1ZmV1Uxd2F6Xy14aUNPb0lzTE9QQ1BCd1lXQlB2QkF3dw?oc=5",
   "https://devforum.roblox.com/t/release-notes-for-749/5011481",
   "https://beebom.com/roblox-browser-beta-launched/",
-  "https://news.google.com/rss/articles/CBMif0FVX3lxTE9NbXJZaEpRTDItdXdIdGx0Mkp1WnhWbERraUw5eUhSUVJGSUFKb0dpalNsVk9lNm5NUWU5Uk9kQktlRVZIREd6dVRtMUlYa2JjOGNpUGozSjVGc3RsdFIwYVVOU25EX0VHdUJ0R3A2QzFMZFNiTGpwcDFHNG9EQUU?oc=5"
+  "https://news.google.com/rss/articles/CBMif0FVX3lxTE9NbXJZaEpRTDItdXdIdGx0Mkp1WnhWbERraUw5eUhSUVJGSUFKb0dpalNsVk9lNm5NUWU5Uk9kQktlRVZIREd6dVRtMUlYa2JjOGNpUGozSjVGc3RsdFIwYVVOU25EX0VHdUJ0R3A2QzFMZFNiTGpwcDFHNG9EQUU?oc=5",
+  "https://respawn.outlookindia.com/gaming/gaming-news/roblox-uses-jspi-to-bring-games-directly-to-browsers"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -69,7 +70,8 @@
   "when is the next steal an anime pack update update 4",
   "release notes for 749",
   "roblox finally runs in your browser as beta arrives with no download required",
-  "when is the next snipe for animals update winter is coming"
+  "when is the next snipe for animals update winter is coming",
+  "roblox uses jspi to bring games directly to browsers"
  ],
  "headlines": [
   "🔊 Новая бета-функция Sounds Use Wiring в Roblox Studio",
@@ -105,9 +107,10 @@
   "⏳ Когда ждать обновление Update 4 в Steal an Anime Pack?",
   "🛠 Вышло еженедельное обновление Roblox версии 749",
   "🌐 В Roblox теперь можно играть прямо в браузере",
-  "❄️ Когда ждать обновление Winter is Coming в Snipe For Animals"
+  "❄️ Когда ждать обновление Winter is Coming в Snipe For Animals",
+  "🌐 В Roblox теперь можно играть прямо в браузере Chrome"
  ],
  "queue": [],
- "built_at": 1796207965.1571934,
+ "built_at": 1796217316.0122435,
  "filter_version": 7
 }
