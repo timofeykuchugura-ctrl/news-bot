@@ -53,7 +53,8 @@
   "https://www.bleepingcomputer.com/news/security/hackers-use-820-youtube-videos-to-spread-roblox-themed-malware/",
   "https://news.google.com/rss/articles/CBMiiwFBVV95cUxORkJ1QVNNWWdldFZrVFByU0hBRjdnNXAwa2dxc3dsOW00ZGV4ZzJHNk0zV2I5MGdOXzAxWE9kYjZjSTJnd2s3RFhGSVlLNlNrbkcxWmJuNFQzTVhpeG9FcGtYNXpSYkpfQ3laWmFlM09SNUZfcnYyd3IwRGJXM25UU3h4bEM4SlVPUXBN?oc=5",
   "https://news.google.com/rss/articles/CBMiywFBVV95cUxONFpKU0lIdi1YZ0pJcjNnUExfTkpoOUl3T0hEVWhOVkw3LUREMlpURlFvUWVBYVk2eG0zeDU3bFJsd1E4b1FVWEJiRUY4aG1fa2NhQ1h6YkhsM2tMSlFZcTZSOUhqd2ttakZUOHJUOFliSUE1LXVMeG9TV1gtdDlKV2hkVHlrc09GUUNpWVlMcno1X2hOS3pQalo4NmY1X2hLNUgya0JVbkpRSUlXSndXSlFNM0hmYkpqVVMwdkh5RXZqV3RqV1JaMHpJOA?oc=5",
-  "https://news.google.com/rss/articles/CBMidEFVX3lxTE9nV1A4Qm8xTmJGUWozQUVGQ2VJbEdhYXFqeGZ1czltYkV5eXdFYXJHUlpJa1VnQUdjQkZZZGtpWWtURHZmOGNZV2dldmQ1YU0yaGVPcm54VndmZnNGLWREcVloWGUwUzlTZFR1RURsV2E2akQ3?oc=5"
+  "https://news.google.com/rss/articles/CBMidEFVX3lxTE9nV1A4Qm8xTmJGUWozQUVGQ2VJbEdhYXFqeGZ1czltYkV5eXdFYXJHUlpJa1VnQUdjQkZZZGtpWWtURHZmOGNZV2dldmQ1YU0yaGVPcm54VndmZnNGLWREcVloWGUwUzlTZFR1RURsV2E2akQ3?oc=5",
+  "https://devforum.roblox.com/t/create-expansive-immersive-worlds-signed-distance-fields-virtual-texturing-and-projected-decals/5012799"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -109,10 +110,10 @@
   "hackers use 820 youtube videos to spread roblox themed malware",
   "when is the next 99 nights in the forest update thanksgiving ends",
   "gamefam launches spin master s sleigh days roblox holiday experience",
-  "roblox update 1 000 035 patch notes v2 65"
+  "roblox update 1 000 035 patch notes v2 65",
+  "create expansive immersive worlds signed distance fields virtual texturing and projected decals"
  ],
  "headlines": [
-  "⚠️ Осторожно: фейковые читы для Roblox крадут пароли",
   "⚠️ Осторожно: бесплатные читы для Роблокс могут содержать вирусы",
   "❄️ Зимнее обновление в Steal an Egg",
   "⚽ Куда пропал популярный режим Ragdoll Soccer в Роблокс?",
@@ -151,9 +152,10 @@
   "⚠️ Осторожно: мошенники через YouTube распространяют опасный вирус",
   "🎃 Когда ждать свежий апдейт в 99 Nights in the Forest?",
   "❄️ Gamefam открыла праздничный мир «Sleigh Days»",
-  "🛠 Вышло обновление Roblox версии 2.65"
+  "🛠 Вышло обновление Roblox версии 2.65",
+  "🛠 Новые инструменты для создания миров в раннем доступе"
  ],
  "queue": [],
- "built_at": 1796417960.5452993,
+ "built_at": 1796425187.6154068,
  "filter_version": 7
 }
