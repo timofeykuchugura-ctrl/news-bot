@@ -58,7 +58,8 @@
   "https://news.google.com/rss/articles/CBMizAFBVV95cUxQT2ZmZ1NJMmlSRlY4QWdYYmFVeEFmYkZSMHVYeEMyOWl3UjktYkpwWVF4WFhOR2JkbVF4al9OYVNUWXRaWi1SSmpES21zblFGTkhhRGdiMklPVWNRWXFTbkw4WWNGSGZQc3V0VU4xOW9PUmpxRlJtM1JvaG9jdmEtSmZDVGNTMlhEMzRTQ2gtRGhfUFJwUzA4VUZGaEVrSGx1ZG5rV1RUVGZ6UndXZ2RDNV9HMW80OGZNcUdsNGNhM2lySkwySlQ4SjNUZG4?oc=5",
   "https://devforum.roblox.com/t/weekly-recap-november-30-december-4-2026/5016804",
   "https://cyberpress.org/infostealers-fake-roblox-browser-extensions/",
-  "https://devforum.roblox.com/t/new-imagecombinetype-modes-for-editableimage/5014489"
+  "https://devforum.roblox.com/t/new-imagecombinetype-modes-for-editableimage/5014489",
+  "https://theoptimist.news/roblox-youtube-malicious-chrome-extensions-alert/"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -119,10 +120,10 @@
   "roblox anti cheat hijacks windows explorer to show its warnings microsoft engineer says",
   "weekly recap november 30 december 4 2026",
   "hackers hide infostealers in fake roblox browser extensions promoted through youtube videos",
-  "new imagecombinetype modes for editableimage"
+  "new imagecombinetype modes for editableimage",
+  "hackers use 820 roblox youtube videos to push 8 malicious chrome extensions that steal logins cookies crypto"
  ],
  "headlines": [
-  "⚖️ Иск против Roblox",
   "🚀 Roblox пережил релиз GTA VI и готовится к ИИ-обновлению",
   "🍔 Когда пройдет следующее событие Admin Abuse?",
   "⚠️ Осторожно с читами в Roblox",
@@ -161,9 +162,10 @@
   "⚠️ Новые вопросы к защите Roblox",
   "🌐 Главные новости Roblox за неделю",
   "⚠️ Злоумышленники прячут вирусы в расширениях для Roblox",
-  "🎨 Новые режимы смешивания для EditableImage в Roblox"
+  "🎨 Новые режимы смешивания для EditableImage в Roblox",
+  "⚠️ Опасные расширения для Chrome крадут данные игроков в Roblox"
  ],
  "queue": [],
- "built_at": 1796461099.3717275,
+ "built_at": 1796471739.4935596,
  "filter_version": 7
 }
