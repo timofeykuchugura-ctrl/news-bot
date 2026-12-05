@@ -55,7 +55,8 @@
   "https://news.google.com/rss/articles/CBMiywFBVV95cUxONFpKU0lIdi1YZ0pJcjNnUExfTkpoOUl3T0hEVWhOVkw3LUREMlpURlFvUWVBYVk2eG0zeDU3bFJsd1E4b1FVWEJiRUY4aG1fa2NhQ1h6YkhsM2tMSlFZcTZSOUhqd2ttakZUOHJUOFliSUE1LXVMeG9TV1gtdDlKV2hkVHlrc09GUUNpWVlMcno1X2hOS3pQalo4NmY1X2hLNUgya0JVbkpRSUlXSndXSlFNM0hmYkpqVVMwdkh5RXZqV3RqV1JaMHpJOA?oc=5",
   "https://news.google.com/rss/articles/CBMidEFVX3lxTE9nV1A4Qm8xTmJGUWozQUVGQ2VJbEdhYXFqeGZ1czltYkV5eXdFYXJHUlpJa1VnQUdjQkZZZGtpWWtURHZmOGNZV2dldmQ1YU0yaGVPcm54VndmZnNGLWREcVloWGUwUzlTZFR1RURsV2E2akQ3?oc=5",
   "https://devforum.roblox.com/t/create-expansive-immersive-worlds-signed-distance-fields-virtual-texturing-and-projected-decals/5012799",
-  "https://news.google.com/rss/articles/CBMizAFBVV95cUxQT2ZmZ1NJMmlSRlY4QWdYYmFVeEFmYkZSMHVYeEMyOWl3UjktYkpwWVF4WFhOR2JkbVF4al9OYVNUWXRaWi1SSmpES21zblFGTkhhRGdiMklPVWNRWXFTbkw4WWNGSGZQc3V0VU4xOW9PUmpxRlJtM1JvaG9jdmEtSmZDVGNTMlhEMzRTQ2gtRGhfUFJwUzA4VUZGaEVrSGx1ZG5rV1RUVGZ6UndXZ2RDNV9HMW80OGZNcUdsNGNhM2lySkwySlQ4SjNUZG4?oc=5"
+  "https://news.google.com/rss/articles/CBMizAFBVV95cUxQT2ZmZ1NJMmlSRlY4QWdYYmFVeEFmYkZSMHVYeEMyOWl3UjktYkpwWVF4WFhOR2JkbVF4al9OYVNUWXRaWi1SSmpES21zblFGTkhhRGdiMklPVWNRWXFTbkw4WWNGSGZQc3V0VU4xOW9PUmpxRlJtM1JvaG9jdmEtSmZDVGNTMlhEMzRTQ2gtRGhfUFJwUzA4VUZGaEVrSGx1ZG5rV1RUVGZ6UndXZ2RDNV9HMW80OGZNcUdsNGNhM2lySkwySlQ4SjNUZG4?oc=5",
+  "https://devforum.roblox.com/t/weekly-recap-november-30-december-4-2026/5016804"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -113,10 +114,10 @@
   "gamefam launches spin master s sleigh days roblox holiday experience",
   "roblox update 1 000 035 patch notes v2 65",
   "create expansive immersive worlds signed distance fields virtual texturing and projected decals",
-  "roblox anti cheat hijacks windows explorer to show its warnings microsoft engineer says"
+  "roblox anti cheat hijacks windows explorer to show its warnings microsoft engineer says",
+  "weekly recap november 30 december 4 2026"
  ],
  "headlines": [
-  "❄️ Зимнее обновление в Steal an Egg",
   "⚽ Куда пропал популярный режим Ragdoll Soccer в Роблокс?",
   "⏳ Когда ждать обновление в Huss Valley?",
   "⚖️ Иск против Roblox",
@@ -155,9 +156,10 @@
   "❄️ Gamefam открыла праздничный мир «Sleigh Days»",
   "🛠 Вышло обновление Roblox версии 2.65",
   "🛠 Новые инструменты для создания миров в раннем доступе",
-  "⚠️ Новые вопросы к защите Roblox"
+  "⚠️ Новые вопросы к защите Roblox",
+  "🌐 Главные новости Roblox за неделю"
  ],
  "queue": [],
- "built_at": 1796434040.8808854,
+ "built_at": 1796439893.9314156,
  "filter_version": 7
 }
