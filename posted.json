@@ -73,7 +73,8 @@
   "https://www.yahoo.com/news/us/articles/lawsuit-filed-against-roblox-behalf-184656925.html",
   "https://news.google.com/rss/articles/CBMiowFBVV95cUxQaGhETVlCd2RSUXhjVFl0NVA3NU9TeVZ5QU00eGdkUjI0cGFWOVk4bWlqcVowTkNNY2lNbXRLNHJsTFRjQXlYSE1wMUFOUXlIU1lpYjh2blJobTM4cnBMY1VjalJsYWhudUxQdXlvWXBqR2g3TWlDUENYTEFlTFZENTk1ckduLUt1enZvSnM2TTJhSHBLdXI0Rk5hY2lYT2FPSFhn?oc=5",
   "https://news.google.com/rss/articles/CBMingFBVV95cUxObXMzUWtLUGpoOUY5aFNpRk9hbG16NFdxbmh4bTlyTjQtQWF6WkZuY1JlUGVMRzM1eUV5WkszT3JWbkR3cVlKdmU5M0xTTlRTY0NXVXQ3d1NvN3loUTRRYU5ibGx0WVZCWm5PVWhsNTMxTHBYdXNncG9UcmFramQxZ1FzT0dCN2Jjenprb3hlZHBNNVh2WElubDFxVFVLQQ?oc=5",
-  "https://news.google.com/rss/articles/CBMigAFBVV95cUxObFc4UXVldWpFbzBGT2g0MndCZE5rSWdSckZ6NGJSbnVMaWJOMjNYcWF3UDVDbDJyQ240d294blk4YnppVmVLRzZIcG9jeW1RbV9YS3piend3Mi1feFYzZW5HWFVMSGdHVTBHVjZnc0Q3OWNOZWV0cVdBYllRWFo4RQ?oc=5"
+  "https://news.google.com/rss/articles/CBMigAFBVV95cUxObFc4UXVldWpFbzBGT2g0MndCZE5rSWdSckZ6NGJSbnVMaWJOMjNYcWF3UDVDbDJyQ240d294blk4YnppVmVLRzZIcG9jeW1RbV9YS3piend3Mi1feFYzZW5HWFVMSGdHVTBHVjZnc0Q3OWNOZWV0cVdBYllRWFo4RQ?oc=5",
+  "https://www.sportskeeda.com/roblox-news/riot-games-announces-roblox-titles-inspired-league-legends-teamfight-tactics"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -149,10 +150,10 @@
   "lawsuit filed against roblox on behalf of indiana girl claiming she was sexually exploited on app",
   "roblox sexual harassment lawsuit alleges predator targeted boys ages 4 and 7",
   "anime crusaders x sun and moon update 11 5 update patch notes",
-  "deutsche welle launches city hero on roblox"
+  "deutsche welle launches city hero on roblox",
+  "riot games announces roblox titles inspired by league of legends and teamfight tactics"
  ],
  "headlines": [
-  "🌐 В Roblox теперь можно играть прямо в браузере Chrome",
   "🐦 Знаменитые Angry Birds скоро появятся в Roblox!",
   "🐦 Вселенная Angry Birds скоро расширится в Roblox!",
   "📅 Анонсировано первое событие Plus Days",
@@ -191,9 +192,10 @@
   "⚖️ На Roblox подали в суд из-за эксплуатации ребенка",
   "⚠️ На Roblox подали в суд из-за домогательств",
   "🌕 Патчноут обновления Sun and Moon (Update 11.5) в Anime Crusaders X",
-  "🇩🇪 Deutsche Welle выпустила игру City Hero в Roblox"
+  "🇩🇪 Deutsche Welle выпустила игру City Hero в Roblox",
+  "🎮 Riot Games сделает игры в Roblox по мотивам LoL"
  ],
  "queue": [],
- "built_at": 1796698974.9773085,
+ "built_at": 1796719240.0373816,
  "filter_version": 7
 }
