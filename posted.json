@@ -79,7 +79,8 @@
   "https://www.theverge.com/games/1051753/roblox-build-ai-game-making-tool-us",
   "https://insider-gaming.com/riot-games-brings-league-of-legends-and-tft-to-roblox/",
   "https://devforum.roblox.com/t/introducing-spawn-effects/5022561",
-  "https://www.unite.ai/roblox-begins-us-rollout-of-build-its-ai-game-creation-tool/"
+  "https://www.unite.ai/roblox-begins-us-rollout-of-build-its-ai-game-creation-tool/",
+  "https://devforum.roblox.com/t/early-access-program-build-motion-controls-with-the-input-action-system/5023613"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -161,10 +162,10 @@
   "roblox s ai game making tool is rolling out in the us",
   "riot games brings league of legends and tft to roblox",
   "introducing spawn effects",
-  "roblox begins us rollout of build its ai game creation tool"
+  "roblox begins us rollout of build its ai game creation tool",
+  "early access program build motion controls with the input action system"
  ],
  "headlines": [
-  "🐍 Что ждет игроков в новом обновлении Blox Fruits",
   "🎄 В Roblox стартовал праздничный ивент «Sleigh Days»",
   "⚖️ Roblox столкнулся с новой волной судебных исков от семей",
   "⚠️ Эксперты обнаружили вредоносное ПО под видом читов для Roblox",
@@ -203,9 +204,10 @@
   "🛠️ ИИ-инструмент Build для создания игр на смартфонах запускается в США",
   "🔥 Riot Games выпускает версии League of Legends и TFT в Roblox",
   "✨ В Roblox появятся крутые эффекты появления",
-  "🛠️ Roblox запускает ИИ-инструмент Build в США"
+  "🛠️ Roblox запускает ИИ-инструмент Build в США",
+  "📱 Новые датчики движения в Roblox"
  ],
  "queue": [],
- "built_at": 1796760836.1602128,
+ "built_at": 1796767283.5238993,
  "filter_version": 7
 }
