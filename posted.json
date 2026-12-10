@@ -100,7 +100,8 @@
   "https://news.google.com/rss/articles/CBMingFBVV95cUxNTVRFZlNJa0lwYmdsbzNtR1pwbmNyeDI4eEcxcUI3Tkd0R0JYTTVUR2JiRUdVaGM3Rk53eUVMcTY1dFFKZ3pKclhuU2pOOW9HeW43YWxCelV1ZllwWThRRVNyYVNYSzRNWTVSMFZLdnBoQWs0cUk3SW40WVNGOVhPSUV5U1RIYlAxX2FaSzNPTC1aNXlaS3E5Szg1QnpNdw?oc=5",
   "https://devforum.roblox.com/t/release-notes-for-750/5025242",
   "https://www.rnz.co.nz/news/sport/3157461/super-rugby-criticised-for-disappointing-roblox-collaboration",
-  "https://devforum.roblox.com/t/full-release-badges-updates-awarded-dates-rarity-stats-badges-insights-and-more/5026424"
+  "https://devforum.roblox.com/t/full-release-badges-updates-awarded-dates-rarity-stats-badges-insights-and-more/5026424",
+  "https://devforum.roblox.com/t/introducing-cloud-play-smoother-more-stable-gameplay-on-lower-end-devices/5026467"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -203,10 +204,10 @@
   "roblox christmas events 2026 all major games and holiday rewards",
   "release notes for 750",
   "super rugby criticised for disappointing roblox collaboration",
-  "full release badges updates awarded dates rarity stats badges insights and more"
+  "full release badges updates awarded dates rarity stats badges insights and more",
+  "introducing cloud play smoother more stable gameplay on lower end devices"
  ],
  "headlines": [
-  "⚠️ Хакеры распространяют вирусы через 1000+ видео по Roblox",
   "🎮 Вторая попытка в Roblox Squid Games",
   "🎄 Обновление Christmas: Mistletoe Mimics в Adopt Me",
   "🥚 Вышел список изменений Update 16 для Steal An Egg",
@@ -245,9 +246,10 @@
   "🎄 Рождественские ивенты в Roblox 2026 года",
   "🛠 Вышло обновление Roblox версии 750",
   "🏉 Коллаборация Super Rugby с Roblox вызвала споры",
-  "🛠 Большое обновление системы Badges в Roblox"
+  "🛠 Большое обновление системы Badges в Roblox",
+  "☁️ В Roblox начали тестировать облачный гейминг Cloud Play"
  ],
  "queue": [],
- "built_at": 1796937681.2802713,
+ "built_at": 1796945201.353702,
  "filter_version": 7
 }
