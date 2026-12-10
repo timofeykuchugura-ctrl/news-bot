@@ -92,7 +92,8 @@
   "https://news.google.com/rss/articles/CBMikAFBVV95cUxOVW5kLXdacG5mWGZ4U1BfZjhVemhRNFRNYjZab2lfVVM2RzZxU3QxaXREUG5uZWxwTlpqXzdCVWdveTFsRE9pMmFaOGZ4TEtvYXE1NmlvcmRXTVNwM210NnQyY0lhZ2hkVHlhdTRoNUhmZDZkZGcwVEZsSngyRnFvd21ISlpOS1g0NUFyY2Nxdkk?oc=5",
   "https://news.google.com/rss/articles/CBMic0FVX3lxTFBwQ3k0VFVnS094VkVwMGJ5T0gxMUMybkhrMTZFN3RTNFZwUU9lVXF1NVNSNldGUng1cG1lWmJWX3dIZGp5WTd0US1mZVpfME9UbGtFcDVZWVlvTnctSnFpZXBwUm5RZTVDcUF5YVJMSlZDQnM?oc=5",
   "https://www.cnet.com/tech/services-and-software/robloxs-ai-game-creation-tool-build-us/",
-  "https://devforum.roblox.com/t/beta-let-players-join-friends-in-reserved-servers/5025081"
+  "https://devforum.roblox.com/t/beta-let-players-join-friends-in-reserved-servers/5025081",
+  "https://www.dexerto.com/roblox/roblox-players-targeted-with-youtube-videos-to-steal-passwords-and-credit-cards-3435086/"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -187,10 +188,10 @@
   "okaloosa teen files landmark lawsuit against roblox discord",
   "when is the next adopt me update christmas holiday pix update",
   "roblox s ai game creation tool build expands to the us",
-  "beta let players join friends in reserved servers"
+  "beta let players join friends in reserved servers",
+  "roblox players targeted with youtube videos to steal passwords and credit cards"
  ],
  "headlines": [
-  "🛠 Вышло обновление Roblox версии 2.65",
   "🛠 Новые инструменты для создания миров в раннем доступе",
   "⚠️ Новые вопросы к защите Roblox",
   "🌐 Главные новости Roblox за неделю",
@@ -229,9 +230,10 @@
   "⚖️ Подросток подал иск против Roblox и Discord",
   "🎄 Следующее обновление Adopt Me — Christmas: Holiday Pix update",
   "🛠 Инструмент Build от Roblox теперь доступен в США",
-  "🛠 Разработчики тестируют функцию входа к друзьям в зарезервированные серверы"
+  "🛠 Разработчики тестируют функцию входа к друзьям в зарезервированные серверы",
+  "⚠️ Хакеры атакуют игроков Roblox через ролики на YouTube"
  ],
  "queue": [],
- "built_at": 1796854756.568835,
+ "built_at": 1796861568.3409317,
  "filter_version": 7
 }
