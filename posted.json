@@ -101,7 +101,8 @@
   "https://devforum.roblox.com/t/release-notes-for-750/5025242",
   "https://www.rnz.co.nz/news/sport/3157461/super-rugby-criticised-for-disappointing-roblox-collaboration",
   "https://devforum.roblox.com/t/full-release-badges-updates-awarded-dates-rarity-stats-badges-insights-and-more/5026424",
-  "https://devforum.roblox.com/t/introducing-cloud-play-smoother-more-stable-gameplay-on-lower-end-devices/5026467"
+  "https://devforum.roblox.com/t/introducing-cloud-play-smoother-more-stable-gameplay-on-lower-end-devices/5026467",
+  "https://www.tweaktown.com/news/115169/robloxs-ai-powered-game-creator-now-offered-in-us-global-launch-coming-in-2027/index.html"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -205,10 +206,10 @@
   "release notes for 750",
   "super rugby criticised for disappointing roblox collaboration",
   "full release badges updates awarded dates rarity stats badges insights and more",
-  "introducing cloud play smoother more stable gameplay on lower end devices"
+  "introducing cloud play smoother more stable gameplay on lower end devices",
+  "roblox s ai powered game creator now offered in us global launch coming in 2027"
  ],
  "headlines": [
-  "🎮 Вторая попытка в Roblox Squid Games",
   "🎄 Обновление Christmas: Mistletoe Mimics в Adopt Me",
   "🥚 Вышел список изменений Update 16 для Steal An Egg",
   "🔫 Новая графика в шутере Frontlines удивила игроков своей реалистичностью",
@@ -247,9 +248,10 @@
   "🛠 Вышло обновление Roblox версии 750",
   "🏉 Коллаборация Super Rugby с Roblox вызвала споры",
   "🛠 Большое обновление системы Badges в Roblox",
-  "☁️ В Roblox начали тестировать облачный гейминг Cloud Play"
+  "☁️ В Roblox начали тестировать облачный гейминг Cloud Play",
+  "🛠 В Roblox появился ИИ-инструмент Build для создания игр"
  ],
  "queue": [],
- "built_at": 1796945201.353702,
+ "built_at": 1796953302.1521602,
  "filter_version": 7
 }
