@@ -103,7 +103,8 @@
   "https://devforum.roblox.com/t/full-release-badges-updates-awarded-dates-rarity-stats-badges-insights-and-more/5026424",
   "https://devforum.roblox.com/t/introducing-cloud-play-smoother-more-stable-gameplay-on-lower-end-devices/5026467",
   "https://www.tweaktown.com/news/115169/robloxs-ai-powered-game-creator-now-offered-in-us-global-launch-coming-in-2027/index.html",
-  "https://www.msn.com/en-us/technology/cybersecurity/over-1-000-youtube-videos-push-roblox-malware-that-steals-logins/ar-AA2jjxq5"
+  "https://www.msn.com/en-us/technology/cybersecurity/over-1-000-youtube-videos-push-roblox-malware-that-steals-logins/ar-AA2jjxq5",
+  "https://devforum.roblox.com/t/open-cloud-memory-stores-hash-map-is-now-available/5025268"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -209,10 +210,10 @@
   "full release badges updates awarded dates rarity stats badges insights and more",
   "introducing cloud play smoother more stable gameplay on lower end devices",
   "roblox s ai powered game creator now offered in us global launch coming in 2027",
-  "over 1 000 youtube videos push roblox malware that steals logins"
+  "over 1 000 youtube videos push roblox malware that steals logins",
+  "open cloud memory stores hash map is now available"
  ],
  "headlines": [
-  "🥚 Вышел список изменений Update 16 для Steal An Egg",
   "🔫 Новая графика в шутере Frontlines удивила игроков своей реалистичностью",
   "🔒 В Roblox обновили родительский контроль",
   "⚡ Все стенды в игре Stand Out в новом Update 2",
@@ -251,9 +252,10 @@
   "🛠 Большое обновление системы Badges в Roblox",
   "☁️ В Roblox начали тестировать облачный гейминг Cloud Play",
   "🛠 В Roblox появился ИИ-инструмент Build для создания игр",
-  "⚠️ На YouTube нашли больше тысячи видео с вирусами для Roblox"
+  "⚠️ На YouTube нашли больше тысячи видео с вирусами для Roblox",
+  "⚙️ Новинки в Open Cloud Memory Stores"
  ],
  "queue": [],
- "built_at": 1796960626.9398794,
+ "built_at": 1796967815.0637977,
  "filter_version": 7
 }
