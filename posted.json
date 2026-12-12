@@ -112,7 +112,8 @@
   "https://devforum.roblox.com/t/introducing-roblox-archives-rbx/5027517",
   "https://local12.com/news/local/kentucky-leads-multi-state-lawsuit-questioning-child-safety-roblox-online-gaming-internet-children-predators-worries-suing-sued-police-law-enforcement-investigation-inappropriate-content-cincinnati",
   "https://devforum.roblox.com/t/a-reminder-about-third-party-apps-launchers-and-extensions/5027773",
-  "https://devforum.roblox.com/t/weekly-recap-december-7-december-11-2026/5027988"
+  "https://devforum.roblox.com/t/weekly-recap-december-7-december-11-2026/5027988",
+  "https://devforum.roblox.com/t/early-access-build-richer-more-believable-materials-coat-occlusion-and-new-surface-controls/5027583"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -227,10 +228,10 @@
   "introducing roblox archives rbx",
   "kentucky leads multi state lawsuit questioning child safety on roblox",
   "a reminder about third party apps launchers and extensions",
-  "weekly recap december 7 december 11 2026"
+  "weekly recap december 7 december 11 2026",
+  "early access build richer more believable materials coat occlusion and new surface controls"
  ],
  "headlines": [
-  "🇩🇪 Deutsche Welle выпустила игру City Hero в Roblox",
   "🎮 Riot Games сделает игры в Roblox по мотивам LoL",
   "⚠️ Судебный иск против платформы Roblox",
   "🛠️ ИИ-инструмент Build для создания игр на смартфонах запускается в США",
@@ -269,9 +270,10 @@
   "📁 Представляем новый формат Roblox Archives (.rbx)",
   "⚖️ Против Roblox подали иск из-за безопасности детей",
   "⚠️ Напоминание о сторонних лаунчерах и расширениях",
-  "🛠 Обновления Roblox Studio: новые возможности для разработчиков"
+  "🛠 Обновления Roblox Studio: новые возможности для разработчиков",
+  "🛠 В Roblox открылся ранний доступ к новым настройкам материалов"
  ],
  "queue": [],
- "built_at": 1797039481.657942,
+ "built_at": 1797046287.7264779,
  "filter_version": 7
 }
