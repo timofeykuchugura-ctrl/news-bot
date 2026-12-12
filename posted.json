@@ -115,7 +115,8 @@
   "https://devforum.roblox.com/t/weekly-recap-december-7-december-11-2026/5027988",
   "https://devforum.roblox.com/t/early-access-build-richer-more-believable-materials-coat-occlusion-and-new-surface-controls/5027583",
   "https://devforum.roblox.com/t/sunsetting-productid-in-getproductinfoasync/5027794",
-  "https://news.google.com/rss/articles/CBMikwFBVV95cUxPVzZQZFNkRVQ5OVlnVlBuSk9YVWVreXVXbFNsQ2dfVU1LTkN6dTJTUjRvUnhhX25vam11QlQtYXpxR2tsMUtZVnQ5SkZobTMzaFhGV2ZEaDJSZFpPakNwRndraHNqMXdrcGxwVzVrdUttTTR0UWFzLWdtQndWSmFZelVNeERFTmJHcENYNVE0ejkwVVk?oc=5"
+  "https://news.google.com/rss/articles/CBMikwFBVV95cUxPVzZQZFNkRVQ5OVlnVlBuSk9YVWVreXVXbFNsQ2dfVU1LTkN6dTJTUjRvUnhhX25vam11QlQtYXpxR2tsMUtZVnQ5SkZobTMzaFhGV2ZEaDJSZFpPakNwRndraHNqMXdrcGxwVzVrdUttTTR0UWFzLWdtQndWSmFZelVNeERFTmJHcENYNVE0ejkwVVk?oc=5",
+  "https://www.msn.com/en-us/news/other/roblox-crashes-during-the-grow-a-garden-update-event/vi-AA2jkyZR"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -233,10 +234,10 @@
   "weekly recap december 7 december 11 2026",
   "early access build richer more believable materials coat occlusion and new surface controls",
   "sunsetting productid in getproductinfoasync",
-  "dress to impress winter update 2026 release date and time"
+  "dress to impress winter update 2026 release date and time",
+  "roblox crashes during the grow a garden update event"
  ],
  "headlines": [
-  "🛠️ ИИ-инструмент Build для создания игр на смартфонах запускается в США",
   "🔥 Riot Games выпускает версии League of Legends и TFT в Roblox",
   "✨ В Roblox появятся крутые эффекты появления",
   "🛠️ Roblox запускает ИИ-инструмент Build в США",
@@ -275,9 +276,10 @@
   "🛠 Обновления Roblox Studio: новые возможности для разработчиков",
   "🛠 В Roblox открылся ранний доступ к новым настройкам материалов",
   "🛠 Изменения в работе GetProductInfoAsync()",
-  "❄️ Дата и время выхода Winter Update 2026 в Dress to Impress"
+  "❄️ Дата и время выхода Winter Update 2026 в Dress to Impress",
+  "💥 Сбой в Roblox во время ивента в Grow a Garden"
  ],
  "queue": [],
- "built_at": 1797081732.0048597,
+ "built_at": 1797088070.6793551,
  "filter_version": 7
 }
