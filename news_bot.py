@@ -48,7 +48,23 @@ MAX_CANDIDATES = 70
 ALLOW_PLATFORM_NEWS = True
 # Игра считается популярной, если в топах Roblox у неё не меньше столько игроков онлайн.
 MIN_LIVE_PLAYERS = 5000
-FILTER_VERSION = 7
+FILTER_VERSION = 8
+
+# Новости про популярных блогеров Roblox: взломы, награды, уход из индустрии и т.п.
+ALLOW_BLOGGER_NEWS = True
+# Дописывайте сюда имена блогеров, про которых нужны новости (первые BLOGGER_TOP ищутся отдельно).
+BLOGGERS = [
+    "Flamingo", "KreekCraft", "LankyBox", "Aphmau", "ItsFunneh", "Linkmon99",
+    "Tofuu", "MeganPlays", "Denis Daily", "TanqR",
+]
+BLOGGER_TOP = 8
+BLOGGER_QUERIES = [
+    "Roblox YouTuber hacked",
+    "Roblox YouTuber quits leaving Roblox",
+    "Roblox YouTuber award",
+    "Roblox content creator banned",
+    "Roblox YouTuber announces",
+]
 
 # Заголовки как у обычного браузера: так сайты реже блокируют бота (ошибка 403).
 UA = {
@@ -193,11 +209,25 @@ DEV_RE = re.compile(
     re.I,
 )
 
+# Блогеры Roblox: кто это и что с ними случилось.
+BLOGGER_WORDS = re.compile(
+    r"\b(youtubers?|streamers?|content creators?|influencers?|vloggers?|twitch|youtube channel)\b",
+    re.I,
+)
+BLOGGER_SIGNAL = re.compile(
+    r"\b(hack(?:ed|s)?|hackers?|compromised|stolen|banned|terminated|"
+    r"retire[sd]?|retirement|quits?|quitting|leaves?|leaving|steps? (?:down|away)|"
+    r"farewell|goodbye|last video|awards?|awarded|wins?|won|nominated|milestone|"
+    r"million subscribers|reaches|announces?|returns?|comeback|apolog\w+|accused|"
+    r"controversy|scandal|lawsuit|collab(?:oration)?)\b",
+    re.I,
+)
+
 # Картинки, которые не годятся для поста (смайлики, аватарки, иконки).
 BAD_IMAGE_RE = re.compile(r"emoji|twemoji|smilies|avatar|gravatar|favicon|logo-?small", re.I)
 
 # Какие новости выбирает Gemini (этот текст вставляется в запрос).
-PROMPT_CATEGORIES = """ПОДХОДЯТ новости пяти видов:
+PROMPT_CATEGORIES = """ПОДХОДЯТ новости шести видов:
 1) обновления популярных игр: патчи, сезоны, новые карты, режимы, боссы, питомцы,
    оружие, механики;
 2) бесплатные вещи и награды: бесплатные предметы, питомцы, UGC;
@@ -205,7 +235,9 @@ PROMPT_CATEGORIES = """ПОДХОДЯТ новости пяти видов:
 4) новости платформы Roblox для игроков: новые функции и тесты (чат, эмодзи, аватары,
    сообщества, друзья, интерфейс), утечки и находки инсайдеров в коде, разработка новых функций;
 5) важное про безопасность и закон: иски и решения против Roblox, запреты и блокировки,
-   правила для детей, мошенничество, читы и вредоносные программы под видом Roblox.
+   правила для детей, мошенничество, читы и вредоносные программы под видом Roblox;
+6) новости о популярных блогерах и ютуберах Roblox: взлом аккаунта, награды и премии,
+   уход из индустрии или с платформы, громкие заявления, возвращения и важные вехи.
 
 НЕ ПОДХОДЯТ: гайды, туториалы, tier-листы, списки и промокоды; финансы, акции и отчёты
 компании; инструменты для разработчиков (Studio, API, скрипты); мерч, розыгрыши,
@@ -466,6 +498,18 @@ def resolve_image(item):
     return image
 
 
+def is_blogger_story(title, summary):
+    """Новости про блогеров Roblox: взломы, награды, уход из индустрии, громкие заявления."""
+    text = f"{title} {summary}"
+    low = f" {norm(text)} "
+    if "roblox" not in low:
+        return False
+    if BUSINESS_RE.search(title) or DEV_RE.search(title):
+        return False
+    named = any(f" {norm(name)} " in low for name in BLOGGERS)
+    return (named or bool(BLOGGER_WORDS.search(text))) and bool(BLOGGER_SIGNAL.search(text))
+
+
 def is_platform_story(title, summary, platform_source=False):
     """Новости платформы для игроков: новые функции, тесты, общие ивенты."""
     text = f"{title} {summary}"
@@ -529,6 +573,9 @@ def google_queries(popular):
     top = sorted(popular.items(), key=lambda kv: kv[1], reverse=True)[:GOOGLE_TOP_GAMES]
     for name, _players in top:
         queries.append(f'Roblox "{name}" update OR event OR free')
+    if ALLOW_BLOGGER_NEWS:
+        queries += BLOGGER_QUERIES
+        queries += [f'"{name}" Roblox YouTuber' for name in BLOGGERS[:BLOGGER_TOP]]
     return queries
 
 
@@ -619,9 +666,14 @@ def collect(state):
 
             game = find_popular_game(title, summary, popular)
             platform_story = False
+            tag = ""
             if not game or platform_news:
-                if ALLOW_PLATFORM_NEWS and is_platform_story(title, summary, platform_news):
+                if ALLOW_BLOGGER_NEWS and is_blogger_story(title, summary):
                     platform_story = True
+                    tag = "блогер Roblox"
+                elif ALLOW_PLATFORM_NEWS and is_platform_story(title, summary, platform_news):
+                    platform_story = True
+                    tag = "платформа Roblox"
                 elif not game:
                     stat["не про игру"] += 1
                     continue  # не про популярную игру и не новость платформы
@@ -642,6 +694,7 @@ def collect(state):
                 "link": link,
                 "image": None if is_google else (find_image(entry) or (entry.get("news_image") if good_image(entry.get("news_image")) else None)),
                 "game": game or "",
+                "tag": tag,
             })
             count += 1
 
@@ -719,7 +772,7 @@ def gemini_json(prompt):
 
 def choose_many(items, state, count):
     listing = "\n".join(
-        f"{index}. [{item.get('game') or 'платформа Roblox'}] {item['title']} — "
+        f"{index}. [{item.get('game') or item.get('tag') or 'платформа Roblox'}] {item['title']} — "
         f"{item.get('summary', '')[:400]}"
         for index, item in enumerate(items)
     )
@@ -762,7 +815,7 @@ def rewrite_many(items):
     blocks = []
     for index, item in enumerate(items):
         blocks.append(
-            f"[{index}] Игра: {item.get('game') or 'Roblox (платформа)'}\n"
+            f"[{index}] Игра: {item.get('game') or item.get('tag') or 'Roblox (платформа)'}\n"
             f"Заголовок: {item['title']}\nТекст: {item['summary']}"
         )
 
@@ -799,7 +852,7 @@ def rewrite_one(item):
 Нейтральный тон, 2-4 коротких предложения, максимум 600 символов.
 Не добавляй ссылки, названия СМИ или упоминания источника.
 
-Игра: {item.get('game') or 'Roblox (платформа)'}
+Игра: {item.get('game') or item.get('tag') or 'Roblox (платформа)'}
 Заголовок: {item['title']}
 Текст: {item['summary']}
 
