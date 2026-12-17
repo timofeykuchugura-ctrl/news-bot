@@ -153,7 +153,8 @@
   "https://devforum.roblox.com/t/server-authority-improvements-and-whats-next/5035614",
   "https://devforum.roblox.com/t/beta-new-ad-goal-for-longer-play-sessions-playtest-with-real-players/5035700",
   "https://www.bountyparents.com.au/article/roblox-safety-for-kids/",
-  "https://news.google.com/rss/articles/CBMiO0FVX3lxTE5SWkc1dmM5WEk4N1Nqalh2UklnQ0pfbmJRcnJOQVhXbGtZel83RGZzT0RQZ2dGdmxZcjdN?oc=5"
+  "https://news.google.com/rss/articles/CBMiO0FVX3lxTE5SWkc1dmM5WEk4N1Nqalh2UklnQ0pfbmJRcnJOQVhXbGtZel83RGZzT0RQZ2dGdmxZcjdN?oc=5",
+  "https://beebom.com/roblox-ai-reality-mode-preview-out-now/"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -309,10 +310,10 @@
   "server authority improvements and what s next",
   "beta new ad goal for longer play sessions playtest with real players",
   "your kids love roblox here s what every parent should know",
-  "dark rework showcase blox fruits youtube"
+  "dark rework showcase blox fruits youtube",
+  "roblox s ai reality mode preview is here to erase the iconic blocky look"
  ],
  "headlines": [
-  "🛠 Изменения в работе GetProductInfoAsync()",
   "❄️ Дата и время выхода Winter Update 2026 в Dress to Impress",
   "💥 Сбой в Roblox во время ивента в Grow a Garden",
   "🥚 Для steal an egg вышло Update 17",
@@ -351,9 +352,10 @@
   "🛠️ Обновление Server Authority: меньше лагов и новые функции",
   "📈 Новая цель в Ads Manager для удержания игроков",
   "🛡️ Что родителям важно знать о безопасности в Roblox",
-  "🌑 Демонстрация Dark Rework в Blox Fruits"
+  "🌑 Демонстрация Dark Rework в Blox Fruits",
+  "🤖 Roblox тестирует фотореалистичную графику с помощью ИИ"
  ],
  "queue": [],
- "built_at": 1797490812.12865,
+ "built_at": 1797494570.3893447,
  "filter_version": 8
 }
