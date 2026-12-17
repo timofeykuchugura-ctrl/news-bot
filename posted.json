@@ -149,7 +149,8 @@
   "https://news.google.com/rss/articles/CBMinwFBVV95cUxPdkMydFNYcDhqZUpZZ0RsNDVndmNjam8wcFFxaU9ySE5QaGtBRnpueHRtYUEwSDdIOEwzVi1PSklvbm1NaEFGYjFPb3NMaG5GVERmdUZGaEhfdDlHUHpITERXU29URUVDQUd5eS1OaDlZUS02em9OblVnWlNYdWY4Mm9ib09icFNzM0VKWGM2SUlhOG5fc2p2Q2hMUHVwV3c?oc=5",
   "https://www.talkesport.com/news/gaming/roblox/roblox-pre-roll-ads-no-opt-out-licence-ban-ads/",
   "https://fandomwire.com/roblox-adopt-me-all-christmas-pets-list/",
-  "https://sports.yahoo.com/general/articles/roblox-enters-esports-rivals-added-193756986.html"
+  "https://sports.yahoo.com/general/articles/roblox-enters-esports-rivals-added-193756986.html",
+  "https://devforum.roblox.com/t/server-authority-improvements-and-whats-next/5035614"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -301,10 +302,10 @@
   "deichmann launches its own branded world on roblox fashionnetwork",
   "roblox is forcing ads into games and developers can t opt out",
   "roblox adopt me all christmas pets list 2026",
-  "roblox enters esports rivals added to esports nations cup"
+  "roblox enters esports rivals added to esports nations cup",
+  "server authority improvements and what s next"
  ],
  "headlines": [
-  "⚖️ Против Roblox подали иск из-за безопасности детей",
   "⚠️ Напоминание о сторонних лаунчерах и расширениях",
   "🛠 Обновления Roblox Studio: новые возможности для разработчиков",
   "🛠 В Roblox открылся ранний доступ к новым настройкам материалов",
@@ -343,9 +344,10 @@
   "🛍️ Бренд Deichmann открыл свой собственный мир в Roblox",
   "📢 Новая реклама в играх Roblox",
   "🎄 Все новогодние питомцы в Adopt Me 2026",
-  "🏆 Roblox выходит на киберспортивную арену"
+  "🏆 Roblox выходит на киберспортивную арену",
+  "🛠️ Обновление Server Authority: меньше лагов и новые функции"
  ],
  "queue": [],
- "built_at": 1797457392.1622086,
+ "built_at": 1797469276.4132917,
  "filter_version": 8
 }
