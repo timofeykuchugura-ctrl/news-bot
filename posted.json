@@ -161,7 +161,8 @@
   "https://news.google.com/rss/articles/CBMinwFBVV95cUxOSWp5dGZlVjlmbGtjX3ZNSzRSS3phUzNyRk9qNHAwTFg3c1o0TEVaM2VMc0dseUlZNVZRRjVyREJhUHZQT3ROc1VmQ0c0Z0puNnZUVFlHQnpFQkxPQ1ZYODhGVXBvUkRWblhQcVR4R1djR2Q4OWN0SGZpbFRRc3p4b3JrV0szeUc2eHh1V3picHJCR2FPamFCcVZpRTNWQUU?oc=5",
   "https://devforum.roblox.com/t/beta-game-server-apis-for-team-test-and-team-create/5035788",
   "https://devforum.roblox.com/t/new-open-cloud-apis-for-automating-your-game-workflows/5035761",
-  "https://www.manilatimes.net/2026/12/18/tmt-newswire/globenewswire/sony-pictures-jumanji-open-world-takes-over-steal-a-brainrot-on-roblox-and-steal-the-brainrot-on-fortnite-ahead-of-christmas-day-release/2493798"
+  "https://www.manilatimes.net/2026/12/18/tmt-newswire/globenewswire/sony-pictures-jumanji-open-world-takes-over-steal-a-brainrot-on-roblox-and-steal-the-brainrot-on-fortnite-ahead-of-christmas-day-release/2493798",
+  "https://www.ign.com/articles/roblox-giftsplosion-returns-with-free-avatar-items-until-the-end-of-december"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -325,10 +326,10 @@
   "jumanji open world sets dual fortnite roblox tie in events with steal a brainrot game creator exclusive",
   "beta game server apis for team test and team create",
   "new open cloud apis for automating your game workflows",
-  "sony pictures jumanji open world takes over steal a brainrot on roblox and steal the brainrot on fortnite ahead of christmas day release"
+  "sony pictures jumanji open world takes over steal a brainrot on roblox and steal the brainrot on fortnite ahead of christmas day release",
+  "roblox giftsplosion returns with free avatar items until the end of december"
  ],
  "headlines": [
-  "⚖️ Судебные иски к Roblox",
   "🚀 В Roblox появилась новая игра по мотивам сериала Thunderbirds",
   "🎮 В Reality Mode для Roblox появится AI-фильтр графики",
   "📢 Pre-Roll Ads: новый способ заработка в Roblox",
@@ -367,9 +368,10 @@
   "🎮 Коллаборация Jumanji: Open World с создателем Steal a Brainrot",
   "🔧 Для разработчиков вышел бета-релиз Game Server API",
   "🛠 Большое обновление Open Cloud для авторов плейсов в Roblox",
-  "🎬 Мир Jumanji: Open World появится в Roblox"
+  "🎬 Мир Jumanji: Open World появится в Roblox",
+  "🎁 Ивент Giftsplosion возвращается в Roblox с подарками"
  ],
  "queue": [],
- "built_at": 1797540289.5552874,
+ "built_at": 1797547405.1604242,
  "filter_version": 8
 }
