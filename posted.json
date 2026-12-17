@@ -156,7 +156,8 @@
   "https://news.google.com/rss/articles/CBMiO0FVX3lxTE5SWkc1dmM5WEk4N1Nqalh2UklnQ0pfbmJRcnJOQVhXbGtZel83RGZzT0RQZ2dGdmxZcjdN?oc=5",
   "https://beebom.com/roblox-ai-reality-mode-preview-out-now/",
   "https://devforum.roblox.com/t/early-access-improved-navigation-better-pathfinding-for-npcs-of-every-size/5035446",
-  "https://devforum.roblox.com/t/run-more-than-one-team-test-for-a-place/5035727"
+  "https://devforum.roblox.com/t/run-more-than-one-team-test-for-a-place/5035727",
+  "https://devforum.roblox.com/t/experiments-break-down-results-by-player-segments/5033807"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -315,10 +316,10 @@
   "dark rework showcase blox fruits youtube",
   "roblox s ai reality mode preview is here to erase the iconic blocky look",
   "early access improved navigation better pathfinding for npcs of every size",
-  "run more than one team test for a place"
+  "run more than one team test for a place",
+  "experiments break down results by player segments"
  ],
  "headlines": [
-  "🥚 Для steal an egg вышло Update 17",
   "⚖️ Иск против Roblox от властей Кентукки",
   "🛡️ Roblox развеяла опасения о партнерстве с Super Rugby Pacific",
   "⚠️ Эксперт по безопасности предупредил об обмане в Roblox",
@@ -357,9 +358,10 @@
   "🌑 Демонстрация Dark Rework в Blox Fruits",
   "🤖 Roblox тестирует фотореалистичную графику с помощью ИИ",
   "🧭 В Roblox открыли ранний доступ к Improved Navigation",
-  "🛠️ Создатели Roblox теперь могут запускать несколько Team Test одновременно"
+  "🛠️ Создатели Roblox теперь могут запускать несколько Team Test одновременно",
+  "📊 В экспериментах Roblox теперь можно сегментировать игроков"
  ],
  "queue": [],
- "built_at": 1797507880.9519942,
+ "built_at": 1797512107.9996715,
  "filter_version": 8
 }
