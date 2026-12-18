@@ -1078,6 +1078,7 @@ def review_main(state, settings):
             "headline": entry["headline"],
             "body": entry["body"],
             "image": resolve_image(entry),
+            "game": entry.get("game", ""),
             "link": entry["link"],
             "source": entry["source"],
             "title": entry["title"],
