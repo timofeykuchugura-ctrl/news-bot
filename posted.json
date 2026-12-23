@@ -505,7 +505,19 @@
   "⚖️ FTC подала в суд на Roblox",
   "🎮 В Roblox вышла первая официальная игра от WWE"
  ],
- "queue": [],
- "built_at": 1798026708.1824853,
+ "queue": [
+  {
+   "source": "Eurogamer",
+   "title": "US Federal Trade Commission sues Roblox for putting children at risk of online sexual predation",
+   "summary": "The US Federal Trade Commission (FTC), alongside the American states of Utah and Pennsylvania, are suing the Roblox Corporation for putting children at risk of online sexual predation, as well as deceiving users of safety and control features, and violating the privacy of children. Read more",
+   "link": "https://www.eurogamer.net/ftc-sues-roblox-for-putting-children-at-risk-of-online-predators",
+   "image": "https://assetsio.gnwcdn.com/roblox-characters_LHW6U2o.png?width=690&quality=85&format=jpg&auto=webp",
+   "game": "",
+   "tag": "платформа Roblox",
+   "headline": "⚖️ FTC подала в суд на Roblox",
+   "body": "Компанию обвиняют в том, что она подвергает детей рискам в сети и обманывает пользователей насчет безопасности. Также заявлено о нарушении конфиденциальности несовершеннолетних 🚫📉"
+  }
+ ],
+ "built_at": 1798030939.114502,
  "filter_version": 8
 }
