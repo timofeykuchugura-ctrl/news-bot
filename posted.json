@@ -262,7 +262,8 @@
   "https://news.google.com/rss/articles/CBMif0FVX3lxTE14RWE4LXpja3JGR2pGb0NfY25vQjNST1ozSDJublNnWDRPTHZsTG5pTHFLcVBlS05nZ3UySUU1dFlEc1VPRnhKNG5SN0tEOGxIX2oxdWZSbUdTWXM2MFQ5djh6Zjg1OUpyNGd6UDFHNmltWG1zLXVRMkFiWGhYMkU?oc=5",
   "https://news.google.com/rss/articles/CBMiVkFVX3lxTE8tQmpoQzZLYmdGOUtERDdkMjBhNzVnZXBBckVaSHdjdUE1YWlKVDN1NERqVFE1a1B3c1dUNmNwUmhZbDlibmJtbUVuWDktdklCY0lvYlBn?oc=5",
   "https://www.msn.com/en-us/news/other/she-can-only-draw-youtubers-in-a-roblox-speed-draw-challenge/vi-AA2ki5na",
-  "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9WM3otSDFnams4UkZURzZqZE9TNXZIbThQd0o5ZEh6Zmc1am9SMVo3VTNmZ0U5SUZ0RFh5bkpkWVBmT2tiQkNrVXFzRE8zNUdOOHVGSkJoZXd0Qk1z?oc=5"
+  "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9WM3otSDFnams4UkZURzZqZE9TNXZIbThQd0o5ZEh6Zmc1am9SMVo3VTNmZ0U5SUZ0RFh5bkpkWVBmT2tiQkNrVXFzRE8zNUdOOHVGSkJoZXd0Qk1z?oc=5",
+  "https://news.google.com/rss/articles/CBMif0FVX3lxTE9haDY2MDIweFdzVkpNZ19zS2ZuRmQwRldhV0ZyRVVVYjNZa0ZSbmtuUERYc3lLS2V4OC1ZUWpoa0R4MGh5bnNSTVdBMG1yQUJoeXlCdnBVdWRYQ1lTeUUwUUdNZ0lvWmNZOGxEa0lOalBmSVVxNDBqRG1ZNlNJN00?oc=5"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -527,10 +528,10 @@
   "steal an egg update 18 patch notes",
   "blox fruits update log venom fruit rework 12 24",
   "she can only draw youtubers in a roblox speed draw challenge",
-  "pet simulator 99 update log next update time and countdown"
+  "pet simulator 99 update log next update time and countdown",
+  "steal an egg update 19 patch notes"
  ],
  "headlines": [
-  "👊 Новая игра WWE в Roblox",
   "⏳ Когда ждать обновление Guild Rework в Anime Pixel Legends",
   "🛡️ Ответ главы Roblox на иск FTC о детской безопасности",
   "⚖️ Иск против Roblox",
@@ -569,9 +570,10 @@
   "🥚 Обновление 18 в игре Steal An Egg",
   "🐍 Обновление в Blox Fruits: реворк Venom Fruit",
   "🎨 Новое видео про быстрые рисунки в Roblox",
-  "🐾 Обновление и таймер в Pet Simulator 99"
+  "🐾 Обновление и таймер в Pet Simulator 99",
+  "🔄 Вышло обновление 19 для Steal An Egg"
  ],
  "queue": [],
- "built_at": 1798278624.2324743,
+ "built_at": 1798302135.345917,
  "filter_version": 8
 }
