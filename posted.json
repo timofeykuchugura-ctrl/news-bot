@@ -263,7 +263,8 @@
   "https://news.google.com/rss/articles/CBMiVkFVX3lxTE8tQmpoQzZLYmdGOUtERDdkMjBhNzVnZXBBckVaSHdjdUE1YWlKVDN1NERqVFE1a1B3c1dUNmNwUmhZbDlibmJtbUVuWDktdklCY0lvYlBn?oc=5",
   "https://www.msn.com/en-us/news/other/she-can-only-draw-youtubers-in-a-roblox-speed-draw-challenge/vi-AA2ki5na",
   "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9WM3otSDFnams4UkZURzZqZE9TNXZIbThQd0o5ZEh6Zmc1am9SMVo3VTNmZ0U5SUZ0RFh5bkpkWVBmT2tiQkNrVXFzRE8zNUdOOHVGSkJoZXd0Qk1z?oc=5",
-  "https://news.google.com/rss/articles/CBMif0FVX3lxTE9haDY2MDIweFdzVkpNZ19zS2ZuRmQwRldhV0ZyRVVVYjNZa0ZSbmtuUERYc3lLS2V4OC1ZUWpoa0R4MGh5bnNSTVdBMG1yQUJoeXlCdnBVdWRYQ1lTeUUwUUdNZ0lvWmNZOGxEa0lOalBmSVVxNDBqRG1ZNlNJN00?oc=5"
+  "https://news.google.com/rss/articles/CBMif0FVX3lxTE9haDY2MDIweFdzVkpNZ19zS2ZuRmQwRldhV0ZyRVVVYjNZa0ZSbmtuUERYc3lLS2V4OC1ZUWpoa0R4MGh5bnNSTVdBMG1yQUJoeXlCdnBVdWRYQ1lTeUUwUUdNZ0lvWmNZOGxEa0lOalBmSVVxNDBqRG1ZNlNJN00?oc=5",
+  "https://news.google.com/rss/articles/CBMiV0FVX3lxTE1nX3dlOGgtOWw2aHczWjlYYkNnS2VGVXVpaVFZb3RuQ0I1WnVsSzdIWXlaN1pma1JQdGtqbjJfMUlxUnFHT1l3ZlhzM3FoakxWWEdGTVpJUQ?oc=5"
  ],
  "titles": [
   "studio beta sounds support acoustic simulation for more immersive audio",
@@ -529,10 +530,10 @@
   "blox fruits update log venom fruit rework 12 24",
   "she can only draw youtubers in a roblox speed draw challenge",
   "pet simulator 99 update log next update time and countdown",
-  "steal an egg update 19 patch notes"
+  "steal an egg update 19 patch notes",
+  "dandy s world update log and next update countdown"
  ],
  "headlines": [
-  "⏳ Когда ждать обновление Guild Rework в Anime Pixel Legends",
   "🛡️ Ответ главы Roblox на иск FTC о детской безопасности",
   "⚖️ Иск против Roblox",
   "⚖️ Против Roblox подали судебные иски из-за контента для взрослых",
@@ -571,9 +572,10 @@
   "🐍 Обновление в Blox Fruits: реворк Venom Fruit",
   "🎨 Новое видео про быстрые рисунки в Roblox",
   "🐾 Обновление и таймер в Pet Simulator 99",
-  "🔄 Вышло обновление 19 для Steal An Egg"
+  "🔄 Вышло обновление 19 для Steal An Egg",
+  "⏳ Список изменений и таймер следующего обновления Dandy’s World"
  ],
  "queue": [],
- "built_at": 1798302135.345917,
+ "built_at": 1798318324.3378804,
  "filter_version": 8
 }
