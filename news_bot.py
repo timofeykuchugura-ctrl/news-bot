@@ -308,6 +308,32 @@ def norm(value):
     return re.sub(r"\W+", " ", (value or "").lower()).strip()
 
 
+def event_markers(value):
+    """Выделяет ключевые сущности и тип события для поиска перефразированных повторов."""
+    text = norm(value)
+    markers = set()
+    if re.search(r"\broblox\b|роблокс", text):
+        markers.add("entity:roblox")
+    if re.search(r"кувейт|kuwait", text):
+        markers.add("place:kuwait")
+    if re.search(r"блокир|разблокир|запрет|огранич|доступ|unblock|blocked|banned|ban|restriction|restrict", text):
+        markers.add("event:access_restriction")
+    return markers
+
+
+def is_duplicate_event(title, state):
+    """Отсекает один и тот же инфоповод, даже если заголовок перефразирован."""
+    current = event_markers(title)
+    if not current:
+        return False
+    previous_items = list(state.get("headlines", []))[-40:] + list(state.get("titles", []))[-100:]
+    for previous in previous_items:
+        if len(current & event_markers(previous)) >= 3:
+            print(f"[skip] Похоже на уже опубликованное событие: {title}")
+            return True
+    return False
+
+
 def strip_tags(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
     return re.sub(r"\s+", " ", html.unescape(value)).strip()
@@ -667,7 +693,8 @@ def collect(state):
                     title = match.group(1).strip()
             if not link or not title:
                 continue
-            if link in seen_links or norm(title) in seen_titles or norm(title) in batch_titles:
+            if (link in seen_links or norm(title) in seen_titles
+                    or norm(title) in batch_titles or is_duplicate_event(title, state)):
                 stat["уже были"] += 1
                 continue
 
@@ -808,7 +835,7 @@ def choose_many(items, state, count):
 Выбери от 1 до {count} новостей. Обычно выбирай ОДНУ, самую интересную.
 Две или три выбирай только при действительно крупных событиях.
 Если несколько сайтов пишут об одном событии, выбери только один материал.
-Не выбирай повторы уже опубликованных новостей.
+Не выбирай повторы уже опубликованных новостей. Сравнивай именно события, а не формулировки: если изменились заголовок, источник или слова, но речь о том же событии, НЕ выбирай материал повторно.
 
 {PROMPT_CATEGORIES}
 Расположи выбранные новости по важности.
