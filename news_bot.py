@@ -3,7 +3,9 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
+import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -35,9 +37,25 @@ FALLBACK_MODELS = [
 FOOTER_TEXT = "ПОДПИСАТЬСЯ: TIMNEWS↩️"
 FOOTER_URL = "https://t.me/timnews_roblox"
 
-STATE_FILE = "posted.json"
-SETTINGS_FILE = "settings.json"   # режим работы (меняется из бота-пульта)
-DRAFTS_FILE = "drafts.json"       # черновики, ждущие вашего решения
+DATA_DIR = os.environ.get("TIMNEWS_DATA_DIR") or ("/data" if os.path.isdir("/data") else os.getcwd())
+os.makedirs(DATA_DIR, exist_ok=True)
+
+def data_path(name):
+    return os.path.join(DATA_DIR, name)
+
+# При первом запуске переносим начальные файлы репозитория в постоянную папку хоста.
+for _name in ("posted.json", "settings.json", "drafts.json", "bot_state.json"):
+    _source = os.path.join(os.getcwd(), _name)
+    _target = data_path(_name)
+    if not os.path.exists(_target) and os.path.isfile(_source):
+        if os.path.abspath(_source) != os.path.abspath(_target):
+            shutil.copy2(_source, _target)
+
+STATE_FILE = data_path("posted.json")
+SETTINGS_FILE = data_path("settings.json")   # настройки
+DRAFTS_FILE = data_path("drafts.json")       # черновики
+DATA_LOCK = threading.RLock()
+AUTO_INTERVAL_SECONDS = 60 * 60
 MAX_AGE_HOURS = 48
 POSTS_PER_BATCH = 3
 QUEUE_MAX_AGE_MIN = 100
@@ -1099,7 +1117,7 @@ def review_main(state, settings):
 
 
 # ========================= TELEGRAM ADMIN SERVICE =========================
-BOT_STATE_FILE = "bot_state.json"
+BOT_STATE_FILE = data_path("bot_state.json")
 
 
 def is_owner(user_id):
@@ -1313,9 +1331,28 @@ def process_admin_callback(callback, state):
         callback_answer(callback_id, "Неизвестная команда")
 
 
+def scheduled_news_loop():
+    """Запускает автоматический поиск на том же хранилище, что и Telegram-пульт."""
+    while True:
+        try:
+            with DATA_LOCK:
+                state_data = load_state()
+                settings = load_json(SETTINGS_FILE, {})
+                if settings.get("mode") == "review":
+                    review_main(state_data, settings)
+                else:
+                    auto_main(state_data)
+        except BaseException as error:
+            # Ошибка одного цикла не должна останавливать Telegram-пульт.
+            print("News cycle error:", error)
+        time.sleep(AUTO_INTERVAL_SECONDS)
+
+
 def service_main():
     if not OWNER_IDS:
         raise RuntimeError("Не задан OWNER_IDS")
+    worker = threading.Thread(target=scheduled_news_loop, name="timnews-news-loop", daemon=True)
+    worker.start()
     state = bot_state_load()
     try:
         tg("deleteWebhook", drop_pending_updates="false")
@@ -1337,13 +1374,14 @@ def service_main():
             for update in payload.get("result", []):
                 state["offset"] = update["update_id"] + 1
                 try:
-                    if "message" in update:
-                        process_admin_message(update["message"], state)
-                    elif "callback_query" in update:
-                        process_admin_callback(update["callback_query"], state)
+                    with DATA_LOCK:
+                        if "message" in update:
+                            process_admin_message(update["message"], state)
+                        elif "callback_query" in update:
+                            process_admin_callback(update["callback_query"], state)
+                        bot_state_save(state)
                 except Exception as error:
                     print("Update handling error:", error)
-                finally:
                     bot_state_save(state)
         except KeyboardInterrupt:
             break
