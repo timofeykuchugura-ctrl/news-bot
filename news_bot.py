@@ -1,4 +1,5 @@
 import calendar
+import difflib
 import html
 import json
 import os
@@ -48,7 +49,7 @@ MAX_CANDIDATES = 70
 ALLOW_PLATFORM_NEWS = True
 # Игра считается популярной, если в топах Roblox у неё не меньше столько игроков онлайн.
 MIN_LIVE_PLAYERS = 5000
-FILTER_VERSION = 8
+FILTER_VERSION = 9
 
 # Новости про популярных блогеров Roblox: взломы, награды, уход из индустрии и т.п.
 ALLOW_BLOGGER_NEWS = True
@@ -277,15 +278,94 @@ def load_state():
 
 
 def save_state(state):
-    state["links"] = state["links"][-600:]
-    state["titles"] = state["titles"][-600:]
-    state["headlines"] = state["headlines"][-40:]
+    state["links"] = state["links"][-1500:]
+    state["titles"] = state["titles"][-1500:]
+    state["headlines"] = state["headlines"][-500:]
     state["filter_version"] = FILTER_VERSION
     save_json(STATE_FILE, state)
 
 
 def norm(value):
     return re.sub(r"\W+", " ", (value or "").lower()).strip()
+
+
+# Слова, которые не помогают отличить одно событие от другого.
+STORY_STOP_WORDS = set("""
+    a an the and or but for to of in on at by with from after before over under into
+    as is are was were be been being it its this that these those their they them
+    he she his her you your we our what when where why how all more new latest
+    roblox game games update updates updating news event events patch notes guide
+    guides list complete everything next time date release released announces
+    announced says said gets get getting now
+""".split())
+
+# Организации и юрисдикции, которые помогают не смешивать разные судебные дела.
+def story_entities(value):
+    text = norm(value)
+    found = set()
+    if re.search(r"\bftc\b|\bfederal trade commission\b", text):
+        found.add("ftc")
+    for entity in (
+        "texas", "new hampshire", "pennsylvania", "utah", "indiana",
+        "california", "kentucky", "kuwait", "wwe", "riot games",
+    ):
+        if entity in text:
+            found.add(entity)
+    return found
+
+
+def story_tokens(value):
+    return [
+        token for token in norm(value).split()
+        if len(token) > 2 and token not in STORY_STOP_WORDS
+    ]
+
+
+def similar_story_title(first, second):
+    """Консервативно распознаёт один сюжет с разными формулировками."""
+    first_norm, second_norm = norm(first), norm(second)
+    if not first_norm or not second_norm:
+        return False
+    if first_norm == second_norm:
+        return True
+
+    first_entities = story_entities(first)
+    second_entities = story_entities(second)
+    if first_entities and second_entities and first_entities.isdisjoint(second_entities):
+        return False
+
+    first_tokens = story_tokens(first)
+    second_tokens = story_tokens(second)
+    first_set, second_set = set(first_tokens), set(second_tokens)
+    if not first_set or not second_set:
+        return False
+
+    first_numbers = set(re.findall(r"\\b\\d+\\b", first_norm))
+    second_numbers = set(re.findall(r"\\b\\d+\\b", second_norm))
+    # Разные номера обновлений и разные недельные сводки — разные публикации.
+    if ("update" in first_norm or "patch" in first_norm) and ("update" in second_norm or "patch" in second_norm):
+        first_versions = {n for n in first_numbers if len(n) <= 2}
+        second_versions = {n for n in second_numbers if len(n) <= 2}
+        if first_versions and second_versions and first_versions.isdisjoint(second_versions):
+            return False
+    if "recap" in first_set and "recap" in second_set and first_numbers != second_numbers:
+        return False
+
+    common = first_set & second_set
+    if len(common) < 3:
+        return False
+
+    overlap = len(common) / min(len(first_set), len(second_set))
+    jaccard = len(common) / len(first_set | second_set)
+    sequence = difflib.SequenceMatcher(
+        None, " ".join(first_tokens), " ".join(second_tokens)
+    ).ratio()
+
+    return sequence >= 0.82 or overlap >= 0.82 or (jaccard >= 0.56 and len(common) >= 4)
+
+
+def is_duplicate_story(title, known_titles):
+    return any(similar_story_title(title, known) for known in known_titles)
 
 
 def strip_tags(value):
@@ -647,8 +727,9 @@ def collect(state):
                     title = match.group(1).strip()
             if not link or not title:
                 continue
-            if link in seen_links or norm(title) in seen_titles or norm(title) in batch_titles:
+            if link in seen_links or is_duplicate_story(title, seen_titles) or is_duplicate_story(title, batch_titles):
                 stat["уже были"] += 1
+                print(f"[skip] Повтор сюжета: {title}")
                 continue
 
             published = entry_time(entry)
@@ -777,18 +858,26 @@ def choose_many(items, state, count):
         for index, item in enumerate(items)
     )
     recent = "\n".join(
-        f"- {headline}" for headline in state["headlines"][-25:]
+        f"- {headline}" for headline in state["headlines"][-80:]
+    ) or "(пока ничего)"
+    recent_sources = "\n".join(
+        f"- {title}" for title in state["titles"][-120:]
     ) or "(пока ничего)"
 
     prompt = f"""Ты главный редактор русскоязычного Telegram-канала про Roblox для игроков.
 Ниже заголовки новостей. В квадратных скобках указана игра или «платформа Roblox».
-Недавно уже опубликовано:
+Недавно уже опубликованные заголовки постов:
 {recent}
+
+Исходные заголовки уже опубликованных материалов (часто на английском):
+{recent_sources}
 
 Выбери от 1 до {count} новостей. Обычно выбирай ОДНУ, самую интересную.
 Две или три выбирай только при действительно крупных событиях.
 Если несколько сайтов пишут об одном событии, выбери только один материал.
-Не выбирай повторы уже опубликованных новостей.
+Сравнивай смысл, а не только слова: перефразированный заголовок, другой сайт или язык НЕ делают новость новой.
+Не выбирай событие, которое уже есть в списке опубликованных исходных заголовков.
+Не путай отдельные новые события по одной теме: например, новый судебный иск и последующее урегулирование — разные события.
 
 {PROMPT_CATEGORIES}
 Расположи выбранные новости по важности.
