@@ -55,6 +55,7 @@ STATE_FILE = data_path("posted.json")
 SETTINGS_FILE = data_path("settings.json")   # настройки
 DRAFTS_FILE = data_path("drafts.json")       # черновики
 DATA_LOCK = threading.RLock()
+MANUAL_SEARCH_LOCK = threading.Lock()
 AUTO_INTERVAL_SECONDS = 60 * 60
 MAX_AGE_HOURS = 48
 POSTS_PER_BATCH = 3
@@ -1193,6 +1194,56 @@ def make_proposal_draft(chat_id, user_id, session):
         tg("sendMessage", chat_id=chat_id, text="Черновик готов. Проверь его и нажми кнопку под постом.")
 
 
+def manual_search_worker(chat_id, user_id):
+    """Ищет новости вручную и отправляет их администратору только как черновики."""
+    if not MANUAL_SEARCH_LOCK.acquire(blocking=False):
+        tg("sendMessage", chat_id=chat_id, text="Поиск уже выполняется. Дождись его завершения.")
+        return
+
+    try:
+        tg("sendMessage", chat_id=chat_id, text="🔎 Ищу свежие новости Roblox. Это может занять несколько минут.")
+        with DATA_LOCK:
+            state_data = load_state()
+            entries = make_entries(state_data)
+            if not entries:
+                tg("sendMessage", chat_id=chat_id, text="Подходящих новых новостей не найдено.")
+                return
+
+            drafts = load_json(DRAFTS_FILE, [])
+            created = 0
+            for index, entry in enumerate(entries):
+                draft = {
+                    "id": "m" + uuid.uuid4().hex[:10],
+                    "headline": entry["headline"],
+                    "body": entry["body"],
+                    "image": resolve_image(entry),
+                    "game": entry.get("game", ""),
+                    "link": entry.get("link", ""),
+                    "source": entry.get("source", ""),
+                    "title": entry.get("title", ""),
+                    "created": time.time(),
+                    "submitted_by": str(user_id),
+                }
+                if send_draft_preview(chat_id, draft):
+                    drafts.append(draft)
+                    if draft.get("link"):
+                        state_data["links"].append(draft["link"])
+                    if draft.get("title"):
+                        state_data["titles"].append(norm(draft["title"]))
+                    state_data["headlines"].append(draft["headline"])
+                    created += 1
+
+            save_state(state_data)
+            save_json(DRAFTS_FILE, drafts)
+            tg("sendMessage", chat_id=chat_id,
+               text=f"Готово! Подготовлено черновиков: {created}. Публикация будет только после твоего подтверждения.")
+    except Exception as error:
+        print("Manual search error:", error)
+        tg("sendMessage", chat_id=chat_id, text="Во время ручного поиска произошла ошибка. Посмотри журнал FadeHost.")
+    finally:
+        MANUAL_SEARCH_LOCK.release()
+
+
 def process_admin_message(message, state):
     user_id = str(message.get("from", {}).get("id", ""))
     chat = message.get("chat", {})
@@ -1217,7 +1268,7 @@ def process_admin_message(message, state):
            text="Пришли текст новости или ссылку с описанием. Можно добавить фото. Когда закончишь, нажми «Готово».",
            reply_markup=json.dumps(session_menu()))
     elif text == "📰 Новости":
-        send_admin_menu(chat_id, "Автоматический поиск и публикация новостей выполняются GitHub Actions.")
+        tg("sendMessage", chat_id=chat_id, text="Раздел новостей TIMNEWS. Можно запустить поиск вручную.", reply_markup=json.dumps({"inline_keyboard": [[{"text": "🔄 Найти новости сейчас", "callback_data": "search_now"}]]}))
     elif text == "⚙️ Настройки":
         settings = load_json(SETTINGS_FILE, {})
         mode = "проверка перед публикацией" if settings.get("mode") == "review" else "автоматическая публикация"
@@ -1295,6 +1346,10 @@ def process_admin_callback(callback, state):
         callback_answer(callback_id, "Нет доступа")
         return
     action, _, draft_id = callback.get("data", "").partition(":")
+    if action == "search_now":
+        callback_answer(callback_id, "Запускаю поиск новостей")
+        threading.Thread(target=manual_search_worker, args=(callback_chat.get("id"), user_id), name="timnews-manual-search", daemon=True).start()
+        return
     if action == "noop":
         callback_answer(callback_id, "Уже обработано")
         return
