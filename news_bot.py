@@ -323,8 +323,8 @@ def story_tokens(value):
 
 def story_legal_event(value):
     text = norm(value)
-    filing = bool(re.search(r"\\b(sue|sues|sued|suing|file|files|filed|filing)\\b", text))
-    settlement = bool(re.search(r"\\b(settle|settles|settled|settlement|pay|pays|paid)\\b", text))
+    filing = bool(re.search(r"\b(sue|sues|sued|suing|file|files|filed|filing)\b", text))
+    settlement = bool(re.search(r"\b(settle|settles|settled|settlement|pay|pays|paid)\b", text))
     if filing and not settlement:
         return "filing"
     if settlement and not filing:
