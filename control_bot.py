@@ -223,8 +223,14 @@ def handle_message(message):
             send(chat_id, "Не удалось изменить этот черновик. Попробуй отправить текст ещё раз.")
         return
 
-    if text in ("/start", "Меню"):
+    if text in ("/start", "/menu", "Меню"):
         send(chat_id, "TIMNEWS — панель управления. Доступ только у владельцев.", reply_markup=MENU)
+        return
+    if text in ("/cancel", "Отмена"):
+        data["submissions"].pop(user_id, None)
+        data["editing"].pop(user_id, None)
+        save_data(data)
+        send(chat_id, "Действие отменено.", reply_markup=MENU)
         return
     if text == "➕ Предложить новость":
         data["submissions"][user_id] = {"text": "", "photo": None}
