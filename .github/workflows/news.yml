@@ -1,8 +1,7 @@
 name: news-bot
 
 on:
-  schedule:
-    - cron: "5 * * * *"
+  # Manual run only. FadeHost is the single publisher to avoid duplicate posts.
   workflow_dispatch:
 
 permissions:
