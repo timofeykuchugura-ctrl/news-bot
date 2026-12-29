@@ -1113,6 +1113,12 @@ def admin_menu():
     ], "resize_keyboard": True}
 
 
+def session_menu():
+    return {"keyboard": [
+        [{"text": "✅ Готово"}, {"text": "Отмена"}],
+    ], "resize_keyboard": True}
+
+
 def bot_state_load():
     data = load_json(BOT_STATE_FILE, {})
     if not isinstance(data, dict):
@@ -1189,7 +1195,9 @@ def process_admin_message(message, state):
         send_admin_menu(chat_id, "Действие отменено.")
     elif text in ("➕ Предложить новость", "/suggest"):
         state["sessions"][user_id] = {"mode": "proposal", "texts": [], "photo": None}
-        tg("sendMessage", chat_id=chat_id, text="Пришли текст новости или ссылку с описанием. Можно добавить фото. Когда закончишь, нажми «Готово».")
+        tg("sendMessage", chat_id=chat_id,
+           text="Пришли текст новости или ссылку с описанием. Можно добавить фото. Когда закончишь, нажми «Готово».",
+           reply_markup=json.dumps(session_menu()))
     elif text == "📰 Новости":
         send_admin_menu(chat_id, "Автоматический поиск и публикация новостей выполняются GitHub Actions.")
     elif text == "⚙️ Настройки":
@@ -1245,9 +1253,10 @@ def process_admin_message(message, state):
             state["sessions"].pop(user_id, None)
             tg("sendMessage", chat_id=chat_id, text="Черновик не найден. Открой «Черновики» и попробуй снова.")
     elif session.get("mode") == "proposal":
-        if text.lower() in ("готово", "/done"):
+        if text.lower() in ("готово", "✅ готово", "/done"):
             state["sessions"].pop(user_id, None)
             make_proposal_draft(chat_id, user_id, session)
+            send_admin_menu(chat_id, "Панель управления.")
             return
         photos = message.get("photo") or []
         if photos:
@@ -1298,7 +1307,8 @@ def process_admin_callback(callback, state):
         state["sessions"][user_id] = {"mode": "edit", "draft_id": draft_id}
         callback_answer(callback_id, "Жду новый текст")
         tg("sendMessage", chat_id=callback["message"]["chat"]["id"],
-           text="Пришли новый пост: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».")
+           text="Пришли новый пост: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».",
+           reply_markup=json.dumps({"keyboard": [[{"text": "Отмена"}]], "resize_keyboard": True}))
     else:
         callback_answer(callback_id, "Неизвестная команда")
 
