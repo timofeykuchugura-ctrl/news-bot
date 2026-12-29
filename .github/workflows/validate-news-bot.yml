@@ -1,0 +1,52 @@
+name: validate-news-bot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "news_bot.py"
+      - ".github/workflows/validate-news-bot.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "news_bot.py"
+      - ".github/workflows/validate-news-bot.yml"
+
+jobs:
+  syntax-and-dedup-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Compile bot
+        run: python -m py_compile news_bot.py
+      - name: Test duplicate detection
+        env:
+          TELEGRAM_TOKEN: test
+          CHANNEL_ID: test
+          GEMINI_API_KEY: test
+        run: |
+          python - <<'PY'
+          import news_bot
+
+          assert news_bot.similar_story_title(
+              "FTC sues Roblox over child safety and privacy",
+              "FTC sues Roblox for allegedly misleading parents about child safety",
+          )
+          assert not news_bot.similar_story_title(
+              "FTC sues Roblox over alleged child safety failures",
+              "New Hampshire sues Roblox over alleged child safety failures",
+          )
+          assert not news_bot.similar_story_title(
+              "Steal an Egg update 18 patch notes",
+              "Steal an Egg update 19 patch notes",
+          )
+          assert not news_bot.similar_story_title(
+              "FTC sues Roblox over child safety",
+              "Roblox settles lawsuit with Texas and agrees to pay 75m",
+          )
+          print("Duplicate detection tests passed.")
+          PY
