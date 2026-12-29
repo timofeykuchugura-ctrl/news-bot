@@ -109,9 +109,8 @@ GOOGLE_GENERIC_QUERIES = [
     "Roblox developer announces game update",
     "Roblox popular game major update patch",
     "Roblox creator news controversy announcement",
-    "site:bloxynews.com Roblox update",
-    "site:robloxden.com Roblox news update",
-    "site:rolimons.com Roblox update event",
+    "site:bloxy.news Roblox update announcement event",
+    "site:about.roblox.com/newsroom Roblox update event",
 ]
 # Если у новости нет картинки, берём иконку игры с Roblox.
 UNIVERSE_IDS = {}
