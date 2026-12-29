@@ -187,6 +187,8 @@ NEWS_SIGNAL = re.compile(
     r"events?|limited[- ]time|live now|"
     r"free (?:items?|ugc|avatars?|rewards?|pets?|skins?|accessor(?:y|ies)|gear|hats?|cosmetics?)|"
     r"tournaments?|quests?|challenges?|returns?|launch(?:es|ed)?|introduc(?:es|ed|ing)?|"
+    r"most visited|most played|top[- ]?(?:playing|visited|trending)|rankings?|"
+    r"visits?|player counts?|concurrent players|peak players|player record|"
     r"maintenance|shutdown|outage)\b",
     re.I,
 )
