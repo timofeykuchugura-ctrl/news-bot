@@ -38,7 +38,7 @@ FOOTER_URL = "https://t.me/timnews_roblox"
 STATE_FILE = "posted.json"
 SETTINGS_FILE = "settings.json"   # режим работы (меняется из бота-пульта)
 DRAFTS_FILE = "drafts.json"       # черновики, ждущие вашего решения
-MAX_AGE_HOURS = 48
+MAX_AGE_HOURS = 72
 POSTS_PER_BATCH = 3
 QUEUE_MAX_AGE_MIN = 100
 PER_FEED = 40
@@ -49,7 +49,7 @@ MAX_CANDIDATES = 70
 ALLOW_PLATFORM_NEWS = True
 # Игра считается популярной, если в топах Roblox у неё не меньше столько игроков онлайн.
 MIN_LIVE_PLAYERS = 5000
-FILTER_VERSION = 9
+FILTER_VERSION = 10
 
 # Новости про популярных блогеров Roblox: взломы, награды, уход из индустрии и т.п.
 ALLOW_BLOGGER_NEWS = True
@@ -103,6 +103,15 @@ GOOGLE_GENERIC_QUERIES = [
     "Roblox leak insider",
     "Roblox Steam",
     "Roblox ban country",
+    "Roblox game update event free item",
+    "Roblox experience new map mode season update",
+    "Roblox game limited time event rewards",
+    "Roblox developer announces game update",
+    "Roblox popular game major update patch",
+    "Roblox creator news controversy announcement",
+    "site:bloxynews.com Roblox update",
+    "site:robloxden.com Roblox news update",
+    "site:rolimons.com Roblox update event",
 ]
 # Если у новости нет картинки, берём иконку игры с Roblox.
 UNIVERSE_IDS = {}
@@ -278,9 +287,9 @@ def load_state():
 
 
 def save_state(state):
-    state["links"] = state["links"][-1500:]
-    state["titles"] = state["titles"][-1500:]
-    state["headlines"] = state["headlines"][-500:]
+    state["links"] = state["links"][-5000:]
+    state["titles"] = state["titles"][-5000:]
+    state["headlines"] = state["headlines"][-1000:]
     state["filter_version"] = FILTER_VERSION
     save_json(STATE_FILE, state)
 
