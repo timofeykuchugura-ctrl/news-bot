@@ -340,8 +340,8 @@ def similar_story_title(first, second):
     if not first_set or not second_set:
         return False
 
-    first_numbers = set(re.findall(r"\\b\\d+\\b", first_norm))
-    second_numbers = set(re.findall(r"\\b\\d+\\b", second_norm))
+    first_numbers = set(re.findall(r"\b\d+\b", first_norm))
+    second_numbers = set(re.findall(r"\b\d+\b", second_norm))
     # Разные номера обновлений и разные недельные сводки — разные публикации.
     if ("update" in first_norm or "patch" in first_norm) and ("update" in second_norm or "patch" in second_norm):
         first_versions = {n for n in first_numbers if len(n) <= 2}
