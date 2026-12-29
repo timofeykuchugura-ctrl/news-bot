@@ -158,7 +158,7 @@ def handle_callback(callback):
         data = load_data()
         data["editing"][user_id] = {
             "chat_id": chat_id, "message_id": message_id,
-            "photo": bool(message.get("photo"))
+            "photo": bool(message.get("photo")), "draft_id": draft_id
         }
         save_data(data)
         answer_callback(callback["id"], "Жду новый текст.")
@@ -214,7 +214,7 @@ def handle_message(message):
             method = "editMessageCaption" if editing["photo"] else "editMessageText"
             field = "caption" if editing["photo"] else "text"
             api(method, chat_id=editing["chat_id"], message_id=editing["message_id"],
-                **{field: formatted}, parse_mode="HTML", reply_markup=preview_keyboard("edited"))
+                **{field: formatted}, parse_mode="HTML", reply_markup=preview_keyboard(editing["draft_id"]))
             data["editing"].pop(user_id, None)
             save_data(data)
             send(chat_id, "Черновик изменён. Проверь его и нажми «Опубликовать».")
@@ -269,6 +269,10 @@ def handle_message(message):
 
 def main():
     print("TIMNEWS control bot started. Owners:", len(OWNER_IDS))
+    try:
+        api("deleteWebhook", drop_pending_updates=False)
+    except Exception as error:
+        print("Webhook cleanup warning:", error)
     offset = None
     while True:
         try:
