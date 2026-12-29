@@ -1,4 +1,4 @@
-name: check-control-bot
+name: check-timnews
 
 on:
   push:
@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile news_bot.py control_bot.py
+      - run: python -m py_compile news_bot.py
