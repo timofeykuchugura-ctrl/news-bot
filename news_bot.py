@@ -1171,8 +1171,9 @@ def make_proposal_draft(chat_id, user_id, session):
 
 def process_admin_message(message, state):
     user_id = str(message.get("from", {}).get("id", ""))
-    chat_id = message.get("chat", {}).get("id")
-    if not chat_id:
+    chat = message.get("chat", {})
+    chat_id = chat.get("id")
+    if not chat_id or chat.get("type") != "private":
         return
     text = (message.get("text") or message.get("caption") or "").strip()
     if not is_owner(user_id):
@@ -1183,9 +1184,12 @@ def process_admin_message(message, state):
     if text.startswith("/start") or text == "/menu":
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id)
+    elif text in ("Отмена", "/cancel"):
+        state["sessions"].pop(user_id, None)
+        send_admin_menu(chat_id, "Действие отменено.")
     elif text in ("➕ Предложить новость", "/suggest"):
         state["sessions"][user_id] = {"mode": "proposal", "texts": [], "photo": None}
-        tg("sendMessage", chat_id=chat_id, text="Пришли текст или ссылку на новость, затем фото (если нужно). Когда закончишь, нажми «Готово».")
+        tg("sendMessage", chat_id=chat_id, text="Пришли текст новости или ссылку с описанием. Можно добавить фото. Когда закончишь, нажми «Готово».")
     elif text == "📰 Новости":
         send_admin_menu(chat_id, "Автоматический поиск и публикация новостей выполняются GitHub Actions.")
     elif text == "⚙️ Настройки":
@@ -1199,15 +1203,47 @@ def process_admin_message(message, state):
             send_draft_preview(chat_id, draft)
         save_json(DRAFTS_FILE, drafts)
     elif session.get("mode") == "edit":
+        lines = text.splitlines()
+        headline = lines[0].strip() if lines else ""
+        body = "\n".join(lines[1:]).strip()
+        if not headline or not body:
+            tg("sendMessage", chat_id=chat_id, text="Отправь минимум две части: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».")
+            return
         drafts = load_json(DRAFTS_FILE, [])
+        found = False
         for draft in drafts:
-            if draft.get("id") == session.get("draft_id"):
-                draft["body"] = text[:3000]
-                save_json(DRAFTS_FILE, drafts)
-                mark_preview(draft, "✏️ Изменено — открой «Черновики»")
-                break
-        state["sessions"].pop(user_id, None)
-        tg("sendMessage", chat_id=chat_id, text="Текст черновика обновлён.")
+            if draft.get("id") != session.get("draft_id"):
+                continue
+            draft["headline"] = headline[:90]
+            draft["body"] = body[:600]
+            preview = draft.get("preview") or {}
+            if preview.get("msg_id"):
+                field = "caption" if preview.get("photo") else "text"
+                method = "editMessageCaption" if preview.get("photo") else "editMessageText"
+                result = tg(
+                    method,
+                    chat_id=preview.get("chat", chat_id),
+                    message_id=preview["msg_id"],
+                    **{field: render_text(draft)},
+                    parse_mode="HTML",
+                    reply_markup=json.dumps(draft_keyboard(draft["id"])),
+                )
+                if not result.ok:
+                    tg("sendMessage", chat_id=chat_id, text="Не удалось обновить предпросмотр. Черновик не изменён.")
+                    return
+            else:
+                if not send_draft_preview(chat_id, draft):
+                    tg("sendMessage", chat_id=chat_id, text="Не удалось обновить предпросмотр. Черновик не изменён.")
+                    return
+            found = True
+            break
+        if found:
+            save_json(DRAFTS_FILE, drafts)
+            state["sessions"].pop(user_id, None)
+            tg("sendMessage", chat_id=chat_id, text="Черновик обновлён. Проверь заголовок и текст, затем нажми «Опубликовать».")
+        else:
+            state["sessions"].pop(user_id, None)
+            tg("sendMessage", chat_id=chat_id, text="Черновик не найден. Открой «Черновики» и попробуй снова.")
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "/done"):
             state["sessions"].pop(user_id, None)
@@ -1227,7 +1263,8 @@ def process_admin_message(message, state):
 def process_admin_callback(callback, state):
     user_id = str(callback.get("from", {}).get("id", ""))
     callback_id = callback.get("id")
-    if not is_owner(user_id):
+    callback_chat = (callback.get("message") or {}).get("chat") or {}
+    if not is_owner(user_id) or callback_chat.get("type") != "private":
         callback_answer(callback_id, "Нет доступа")
         return
     action, _, draft_id = callback.get("data", "").partition(":")
@@ -1260,7 +1297,8 @@ def process_admin_callback(callback, state):
     elif action == "ed":
         state["sessions"][user_id] = {"mode": "edit", "draft_id": draft_id}
         callback_answer(callback_id, "Жду новый текст")
-        tg("sendMessage", chat_id=callback["message"]["chat"]["id"], text="Пришли новый текст поста одним сообщением.")
+        tg("sendMessage", chat_id=callback["message"]["chat"]["id"],
+           text="Пришли новый пост: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».")
     else:
         callback_answer(callback_id, "Неизвестная команда")
 
@@ -1269,6 +1307,10 @@ def service_main():
     if not OWNER_IDS:
         raise RuntimeError("Не задан OWNER_IDS")
     state = bot_state_load()
+    try:
+        tg("deleteWebhook", drop_pending_updates="false")
+    except Exception as error:
+        print("Webhook cleanup warning:", error)
     print("TIMNEWS admin service started")
     while True:
         try:
@@ -1284,11 +1326,15 @@ def service_main():
                 raise RuntimeError("Telegram getUpdates error")
             for update in payload.get("result", []):
                 state["offset"] = update["update_id"] + 1
-                if "message" in update:
-                    process_admin_message(update["message"], state)
-                elif "callback_query" in update:
-                    process_admin_callback(update["callback_query"], state)
-                bot_state_save(state)
+                try:
+                    if "message" in update:
+                        process_admin_message(update["message"], state)
+                    elif "callback_query" in update:
+                        process_admin_callback(update["callback_query"], state)
+                except Exception as error:
+                    print("Update handling error:", error)
+                finally:
+                    bot_state_save(state)
         except KeyboardInterrupt:
             break
         except Exception as error:
