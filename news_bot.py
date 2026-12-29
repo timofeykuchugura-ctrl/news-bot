@@ -321,6 +321,17 @@ def story_tokens(value):
     ]
 
 
+def story_legal_event(value):
+    text = norm(value)
+    filing = bool(re.search(r"\\b(sue|sues|sued|suing|file|files|filed|filing)\\b", text))
+    settlement = bool(re.search(r"\\b(settle|settles|settled|settlement|pay|pays|paid)\\b", text))
+    if filing and not settlement:
+        return "filing"
+    if settlement and not filing:
+        return "settlement"
+    return ""
+
+
 def similar_story_title(first, second):
     """Консервативно распознаёт один сюжет с разными формулировками."""
     first_norm, second_norm = norm(first), norm(second)
@@ -332,6 +343,10 @@ def similar_story_title(first, second):
     first_entities = story_entities(first)
     second_entities = story_entities(second)
     if first_entities and second_entities and first_entities.isdisjoint(second_entities):
+        return False
+    first_legal_event = story_legal_event(first)
+    second_legal_event = story_legal_event(second)
+    if first_legal_event and second_legal_event and first_legal_event != second_legal_event:
         return False
 
     first_tokens = story_tokens(first)
@@ -361,7 +376,7 @@ def similar_story_title(first, second):
         None, " ".join(first_tokens), " ".join(second_tokens)
     ).ratio()
 
-    return sequence >= 0.82 or overlap >= 0.82 or (jaccard >= 0.56 and len(common) >= 4)
+    return sequence >= 0.82 or (overlap >= 0.78 and len(common) >= 4) or (jaccard >= 0.56 and len(common) >= 4)
 
 
 def is_duplicate_story(title, known_titles):
