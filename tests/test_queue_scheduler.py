@@ -339,9 +339,11 @@ class AdminResponsivenessTests(unittest.TestCase):
             "message": {"chat": {"id": 123, "type": "private"}},
             "data": "ok:draft-1",
         }
-        with patch.object(bot, "callback_answer") as answer, \\
-             patch.object(bot.threading, "Thread") as thread, \\
-             patch.object(bot, "_process_admin_callback") as process:
+        with (
+            patch.object(bot, "callback_answer") as answer,
+            patch.object(bot.threading, "Thread") as thread,
+            patch.object(bot, "_process_admin_callback") as process,
+        ):
             bot.process_admin_callback(callback, {"sessions": {}})
         answer.assert_called_once_with("publish-callback", "Публикую новость…")
         thread.assert_called_once()
@@ -355,10 +357,12 @@ class AdminResponsivenessTests(unittest.TestCase):
             "text": "Сделай короче",
         }
         state = {"sessions": {"123": {"mode": "rewrite", "draft_id": "draft-1"}}}
-        with patch.object(bot, "is_owner", return_value=True), \\
-             patch.object(bot, "load_json", return_value=[{"id": "draft-1"}]), \\
-             patch.object(bot, "tg"), \\
-             patch.object(bot.threading, "Thread") as thread:
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "load_json", return_value=[{"id": "draft-1"}]),
+            patch.object(bot, "tg"),
+            patch.object(bot.threading, "Thread") as thread,
+        ):
             bot.process_admin_message(message, state)
         self.assertNotIn("123", state["sessions"])
         thread.assert_called_once()
@@ -371,8 +375,10 @@ class AdminResponsivenessTests(unittest.TestCase):
             "chat": {"id": 123, "type": "private"},
             "text": "🗂 Черновики",
         }
-        with patch.object(bot, "is_owner", return_value=True), \\
-             patch.object(bot.threading, "Thread") as thread:
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot.threading, "Thread") as thread,
+        ):
             bot.process_admin_message(message, {"sessions": {}})
         thread.assert_called_once()
         self.assertIs(thread.call_args.kwargs["target"], bot.drafts_queue_worker)
