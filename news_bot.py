@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -29,7 +30,7 @@ FALLBACK_MODELS = [
     model.strip()
     for model in os.environ.get(
         "GEMINI_FALLBACK_MODELS",
-        "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite,gemini-2.5-flash",
+        "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
     ).split(",")
     if model.strip()
 ]
@@ -284,16 +285,49 @@ PROMPT_CATEGORIES = """ГЛАВНЫЙ ПРИОРИТЕТ — то, что инт
 
 # ========================= СОСТОЯНИЕ =========================
 def load_json(path, default):
-    try:
-        with open(path, encoding="utf-8") as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return default
+    with DATA_LOCK:
+        try:
+            with open(path, encoding="utf-8") as file:
+                return json.load(file)
+        except FileNotFoundError:
+            return default
+        except json.JSONDecodeError as error:
+            # Keep the damaged file for recovery instead of silently losing it.
+            backup = f"{path}.corrupt-{int(time.time())}-{uuid.uuid4().hex[:6]}"
+            try:
+                shutil.copy2(path, backup)
+                print(f"Повреждён JSON; исходный файл сохранён: {backup} ({error})")
+            except OSError as backup_error:
+                print(f"Не удалось сохранить копию повреждённого JSON {path}: {backup_error}")
+            return default
 
 
 def save_json(path, data):
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=1)
+    # Atomic replacement prevents a crash/restart from leaving half-written JSON.
+    with DATA_LOCK:
+        directory = os.path.dirname(os.path.abspath(path))
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=directory,
+                prefix=f".{os.path.basename(path)}.",
+                suffix=".tmp",
+                delete=False,
+            ) as file:
+                temporary_path = file.name
+                json.dump(data, file, ensure_ascii=False, indent=1)
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temporary_path, path)
+        except Exception:
+            if temporary_path and os.path.exists(temporary_path):
+                try:
+                    os.remove(temporary_path)
+                except OSError:
+                    pass
+            raise
 
 
 def load_state():
