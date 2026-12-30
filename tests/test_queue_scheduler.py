@@ -247,8 +247,10 @@ class QueueSchedulerTests(unittest.TestCase):
             "message": {"chat": {"id": 123, "type": "private"}},
             "data": "spublish:scheduled-1",
         }
-        with patch.object(bot, "_process_admin_callback", side_effect=RuntimeError("test")), \\
-             patch.object(bot, "callback_answer") as answer:
+        with (
+            patch.object(bot, "_process_admin_callback", side_effect=RuntimeError("test")),
+            patch.object(bot, "callback_answer") as answer,
+        ):
             bot.process_admin_callback(callback, {"sessions": {}})
         answer.assert_called_once_with(
             "callback-error", "Не удалось выполнить действие. Попробуй ещё раз."
@@ -261,8 +263,10 @@ class QueueSchedulerTests(unittest.TestCase):
             "text": "➕ Предложить новость",
         }
         state = {"sessions": {}}
-        with patch.object(bot, "is_owner", return_value=True), \\
-             patch.object(bot, "tg") as send:
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "tg") as send,
+        ):
             bot.process_admin_message(message, state)
         self.assertEqual(state["sessions"]["123"]["mode"], "proposal")
         send.assert_called_once()
