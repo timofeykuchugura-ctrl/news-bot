@@ -1299,9 +1299,15 @@ def queue_main(state, bot_state):
     """Один плановый слот — одна публикация; очередь и расписание переживают рестарт."""
     now = time.time()
     next_publish = float(bot_state.get("next_publish_at") or 0)
-    if not next_publish:
-        # Первый запуск/обновление не должен публиковать сразу.
-        # Сначала собираем черновики, первая публикация — через час.
+    if bot_state.get("schedule_version") != 2:
+        # Однократная миграция старого расписания: не публикуем сразу
+        # после обновления, сначала собираем черновики.
+        next_publish = now + AUTO_INTERVAL_SECONDS
+        bot_state["next_publish_at"] = next_publish
+        bot_state["next_search_at"] = now
+        bot_state["urgent_publish_at"] = 0
+        bot_state["schedule_version"] = 2
+    elif not next_publish:
         next_publish = now + AUTO_INTERVAL_SECONDS
         bot_state["next_publish_at"] = next_publish
     if not bot_state.get("next_search_at"):
