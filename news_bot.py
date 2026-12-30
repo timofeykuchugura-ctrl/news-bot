@@ -1973,8 +1973,8 @@ def process_admin_callback(callback, state):
     if not is_owner(user_id) or callback_chat.get("type") != "private":
         callback_answer(callback_id, "Нет доступа")
         return
-    # Сразу убираем индикатор загрузки Telegram, до любых сетевых операций.
-    callback_answer(callback_id, "Принято, обрабатываю…")
+    # Каждый обработчик ниже сам отвечает конкретным результатом действия.
+    # Не отправляем общий ответ заранее: он блокирует более полезное уведомление.
     action, _, draft_id = callback.get("data", "").partition(":")
     if action == "search_now":
         callback_answer(callback_id, "Запускаю поиск новостей")
@@ -2022,15 +2022,29 @@ def process_admin_callback(callback, state):
     draft = drafts[draft_index]
 
     if action in ("top", "up", "down"):
+        moved = False
         if action == "top":
-            drafts.insert(0, drafts.pop(draft_index))
-        elif action == "up" and draft_index > 0:
-            drafts[draft_index - 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index - 1]
-        elif action == "down" and draft_index < len(drafts) - 1:
-            drafts[draft_index + 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index + 1]
-        save_json(DRAFTS_FILE, drafts)
-        callback_answer(callback_id, "Порядок очереди обновлён")
-        refresh_drafts_dashboard(state, callback_chat.get("id"))
+            if draft_index > 0:
+                drafts.insert(0, drafts.pop(draft_index))
+                moved = True
+            else:
+                callback_answer(callback_id, "Новость уже в начале списка")
+        elif action == "up":
+            if draft_index > 0:
+                drafts[draft_index - 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index - 1]
+                moved = True
+            else:
+                callback_answer(callback_id, "Новость уже первая")
+        elif action == "down":
+            if draft_index < len(drafts) - 1:
+                drafts[draft_index + 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index + 1]
+                moved = True
+            else:
+                callback_answer(callback_id, "Новость уже последняя")
+        if moved:
+            save_json(DRAFTS_FILE, drafts)
+            callback_answer(callback_id, "Порядок очереди обновлён")
+            refresh_drafts_dashboard(state, callback_chat.get("id"))
         return
 
     if action in ("rw", "ed"):
