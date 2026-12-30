@@ -125,6 +125,27 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
 
+    def test_corrupt_json_is_backed_up_before_default_is_returned(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "drafts.json")
+            with open(path, "w", encoding="utf-8") as file:
+                file.write('{"broken": ')
+            result = bot.load_json(path, [])
+            self.assertEqual(result, [])
+            backups = [name for name in os.listdir(directory)
+                       if name.startswith("drafts.json.corrupt-")]
+            self.assertEqual(len(backups), 1)
+            with open(os.path.join(directory, backups[0]), encoding="utf-8") as file:
+                self.assertEqual(file.read(), '{"broken": ')
+
+    def test_json_save_round_trips_complete_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "state.json")
+            expected = {"drafts": [{"headline": "Тест 🎮"}], "count": 3}
+            bot.save_json(path, expected)
+            self.assertEqual(bot.load_json(path, {}), expected)
+            self.assertFalse(any(name.endswith(".tmp") for name in os.listdir(directory)))
+
     def test_short_named_event_title_variant_is_duplicate(self):
         self.assertTrue(bot.similar_story_title(
             "Авторы Draw a Lie выпустили официальную версию в Roblox",
