@@ -125,6 +125,12 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
 
+    def test_short_named_event_title_variant_is_duplicate(self):
+        self.assertTrue(bot.similar_story_title(
+            "Авторы Draw a Lie выпустили официальную версию в Roblox",
+            "Draw a Lie arrives on Roblox ahead of Steam",
+        ))
+
     def test_same_story_is_rejected_when_title_and_url_change(self):
         first = {
             "title": "Bluespy Studios releases official Draw a Lie Roblox version",
