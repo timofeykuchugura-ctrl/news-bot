@@ -1809,6 +1809,17 @@ def make_proposal_draft(chat_id, user_id, session, bot_state):
     refresh_drafts_dashboard(bot_state, chat_id)
     tg("sendMessage", chat_id=chat_id, text="✅ Черновик готов и добавлен в очередь.")
 
+
+def proposal_worker(chat_id, user_id, session, bot_state):
+    """Обрабатывает предложение отдельно, чтобы не останавливать приём кнопок."""
+    try:
+        make_proposal_draft(chat_id, user_id, session, bot_state)
+    except Exception as error:
+        print("Proposal worker error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось обработать предложение. Попробуй ещё раз позже.")
+
+
 def manual_search_worker(chat_id, user_id):
     """Ручной поиск добавляет результаты в общую очередь, не публикуя их сразу."""
     if not MANUAL_SEARCH_LOCK.acquire(blocking=False):
@@ -1933,7 +1944,12 @@ def process_admin_message(message, state):
             state["sessions"].pop(user_id, None)
             tg("sendMessage", chat_id=chat_id,
                text="⏳ Принято! Обрабатываю предложение, проверяю материал и готовлю черновик. Это может занять немного времени.")
-            make_proposal_draft(chat_id, user_id, session, state)
+            threading.Thread(
+                target=proposal_worker,
+                args=(chat_id, user_id, session, dict(state)),
+                name="timnews-proposal",
+                daemon=True,
+            ).start()
             send_admin_menu(chat_id, "Панель управления.")
             return
         photos = message.get("photo") or []
