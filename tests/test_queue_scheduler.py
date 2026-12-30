@@ -250,6 +250,7 @@ class QueueSchedulerTests(unittest.TestCase):
         with (
             patch.object(bot, "_process_admin_callback", side_effect=RuntimeError("test")),
             patch.object(bot, "callback_answer") as answer,
+            patch.object(bot, "tg"),
         ):
             bot.process_admin_callback(callback, {"sessions": {}})
         answer.assert_called_once_with(
