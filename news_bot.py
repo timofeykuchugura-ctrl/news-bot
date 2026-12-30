@@ -1336,7 +1336,10 @@ def queue_main(state, bot_state):
 
     if not due_normal and not due_urgent:
         if should_search and not drafts:
-            bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+            # Стартовый поиск не переносит первую публикацию на 10 минут:
+            # сохраняем часовой слот. Повторный поиск идёт отдельно.
+            if due_normal or due_urgent:
+                bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
             bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
             refresh_drafts_dashboard(bot_state)
         return
