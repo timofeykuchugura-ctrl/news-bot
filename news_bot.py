@@ -1966,7 +1966,7 @@ def process_admin_message(message, state):
         send_admin_menu(chat_id, "Выбери действие в меню.")
 
 
-def process_admin_callback(callback, state):
+def _process_admin_callback(callback, state):
     user_id = str(callback.get("from", {}).get("id", ""))
     callback_id = callback.get("id")
     callback_chat = (callback.get("message") or {}).get("chat") or {}
@@ -2084,6 +2084,16 @@ def process_admin_callback(callback, state):
     else:
         callback_answer(callback_id, "Неизвестная команда")
         tg("sendMessage", chat_id=callback_chat.get("id"), text="Неизвестное действие. Открой раздел «Черновики» заново.")
+
+
+def process_admin_callback(callback, state):
+    """Гарантирует ответ Telegram на каждое нажатие inline-кнопки."""
+    callback_id = callback.get("id")
+    try:
+        _process_admin_callback(callback, state)
+    except Exception as error:
+        print("Admin button error:", error)
+        callback_answer(callback_id, "Не удалось выполнить действие. Попробуй ещё раз.")
 
 def scheduled_news_loop():
     """Проверяет сохранённое расписание; рестарт не сбрасывает очередь и время."""
