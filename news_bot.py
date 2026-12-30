@@ -977,18 +977,18 @@ def rewrite_many(items):
 В КОНЦЕ КАЖДОЙ НОВОСТИ добавь короткий вопрос к подписчикам и три варианта ответа.
 Формулировки вопроса и ответов каждый раз подбирай заново под конкретную новость,
 не копируй один шаблон дословно. Используй в ответах ровно эти эмодзи:
-😊 — положительная реакция/согласие;
-😔 — отрицательная реакция/несогласие, но без грубости и дизлайка;
-😴 — нейтрально/неинтересно/не знаю.
-Не используй 👍, 👎 или другие эмодзи вместо этих трёх.
+👍 — положительная реакция/согласие;
+🤔 — сомнение или «не знаю»;
+😐 — нейтрально/без особого мнения.
+Не используй 👎 или другие эмодзи вместо этих трёх.
 Формат body:
 [короткий текст новости]
 
 ❓ [естественный вопрос по теме]
 
-😊 [вариант положительного ответа]
-😔 [вариант отрицательного ответа]
-😴 [нейтральный вариант]
+👍 [вариант положительного ответа]
+🤔 [вариант сомнения или «не знаю»]
+😐 [нейтральный вариант]
 
 Новости:
 {chr(10).join(blocks)}
@@ -1011,15 +1011,15 @@ def rewrite_one(item, instruction=""):
 Неподтверждённое обязательно обозначай как слух/утечку. Не делай суды основной темой.
 В конце обязательно добавь вопрос по конкретной новости и три разные по смыслу реакции.
 Формулировки каждый раз меняй под содержание новости.
-Эмодзи ответов строго: 😊 положительная реакция, 😔 отрицательная без грубости,
-😴 нейтральная/не знаю. Не используй 👍 или 👎.
+Эмодзи ответов строго: 👍 положительная реакция, 🤔 сомнение или «не знаю»,
+😐 нейтральная реакция. Не используй 👎.
 Формат body:
 [1–3 предложения новости]
 
 ❓ [вопрос по теме]
-😊 [положительный ответ]
-😔 [отрицательный ответ]
-😴 [нейтральный ответ]
+👍 [положительный ответ]
+🤔 [вариант сомнения]
+😐 [нейтральный ответ]
 Не добавляй ссылки, названия СМИ или упоминания источника.
 Пожелание администратора к перефразированию: {instruction or 'нет; сохрани исходный стиль и смысл'}.
 Если пожелание есть, выполни его, не меняя факты.
@@ -1264,7 +1264,7 @@ def queue_main(state, bot_state):
         if should_search and not drafts:
             bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
             bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
-        refresh_drafts_dashboard(bot_state)
+            refresh_drafts_dashboard(bot_state)
         return
 
     selected_index = 0
@@ -1313,9 +1313,7 @@ def queue_main(state, bot_state):
         bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
     else:
         bot_state["next_search_at"] = bot_state["next_publish_at"]
-        if not due_urgent and any(d.get("urgent") for d in drafts) and not bot_state.get("urgent_publish_at"):
-            bot_state["urgent_publish_at"] = now + IMPORTANT_POST_DELAY_SECONDS
-        elif due_urgent and any(d.get("urgent") for d in drafts):
+        if any(d.get("urgent") for d in drafts) and not bot_state.get("urgent_publish_at"):
             bot_state["urgent_publish_at"] = now + IMPORTANT_POST_DELAY_SECONDS
 
     print("Опубликовано автоматически:", draft.get("headline"))
@@ -1450,7 +1448,9 @@ def make_proposal_draft(chat_id, user_id, session):
         drafts = load_json(DRAFTS_FILE, [])
         drafts.append(draft)
         save_json(DRAFTS_FILE, drafts)
-        refresh_drafts_dashboard(bot_state_load(), chat_id)
+        bot_state = bot_state_load()
+        refresh_drafts_dashboard(bot_state, chat_id)
+        bot_state_save(bot_state)
         tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
 
 
