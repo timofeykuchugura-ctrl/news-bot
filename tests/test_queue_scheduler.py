@@ -240,6 +240,35 @@ class QueueSchedulerTests(unittest.TestCase):
         refresh.assert_called_once()
 
 
+    def test_inline_button_exception_still_answers_callback(self):
+        callback = {
+            "id": "callback-error",
+            "from": {"id": 123},
+            "message": {"chat": {"id": 123, "type": "private"}},
+            "data": "spublish:scheduled-1",
+        }
+        with patch.object(bot, "_process_admin_callback", side_effect=RuntimeError("test")), \\
+             patch.object(bot, "callback_answer") as answer:
+            bot.process_admin_callback(callback, {"sessions": {}})
+        answer.assert_called_once_with(
+            "callback-error", "Не удалось выполнить действие. Попробуй ещё раз."
+        )
+
+    def test_propose_news_menu_button_prompts_for_material(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "➕ Предложить новость",
+        }
+        state = {"sessions": {}}
+        with patch.object(bot, "is_owner", return_value=True), \\
+             patch.object(bot, "tg") as send:
+            bot.process_admin_message(message, state)
+        self.assertEqual(state["sessions"]["123"]["mode"], "proposal")
+        send.assert_called_once()
+        self.assertIn("Пришли текст новости", send.call_args.kwargs["text"])
+
+
 class ScheduledPublicationTests(unittest.TestCase):
     def test_custom_time_parser_accepts_future_local_datetime(self):
         future = (bot.datetime.now(bot.LOCAL_TZ) + bot.timedelta(days=2)).strftime("%d.%m.%Y %H:%M")
