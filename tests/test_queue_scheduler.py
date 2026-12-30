@@ -89,7 +89,7 @@ class QueueSchedulerTests(unittest.TestCase):
     def test_deleted_draft_can_be_suggested_again(self):
         entry = dict(self.draft)
         state = {"links": [], "titles": [], "headlines": []}
-        with patch.object(bot, "load_json", return_value=[]), \
+        with patch.object(bot, "load_json", side_effect=lambda *args: []), \
              patch.object(bot, "save_json"), \
              patch.object(bot, "resolve_image", return_value=None), \
              patch.object(bot, "refresh_drafts_dashboard"):
