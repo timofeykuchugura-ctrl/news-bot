@@ -1297,7 +1297,7 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
 
 def queue_main(state, bot_state):
     """Один плановый слот — одна публикация; очередь и расписание переживают рестарт."""
-    process_due_scheduled()
+    process_due_scheduled(state)
     now = time.time()
     next_publish = float(bot_state.get("next_publish_at") or 0)
     if bot_state.get("schedule_version") != 2:
@@ -1478,8 +1478,8 @@ def parse_local_schedule(value):
     return timestamp if timestamp > time.time() + 30 else None
 
 
-def record_published(draft):
-    state_data = load_state()
+def record_published(draft, state_data=None):
+    state_data = state_data if state_data is not None else load_state()
     if draft.get("link"):
         state_data["links"].append(draft["link"])
     if draft.get("title"):
@@ -1488,7 +1488,7 @@ def record_published(draft):
     save_state(state_data)
 
 
-def process_due_scheduled():
+def process_due_scheduled(state_data=None):
     scheduled = load_scheduled()
     if not scheduled:
         return
@@ -1499,7 +1499,7 @@ def process_due_scheduled():
             continue
         if publish(item, item):
             mark_preview(item, "✅ Опубликовано по расписанию")
-            record_published(item)
+            record_published(item, state_data)
             scheduled.remove(item)
             changed = True
             print("Опубликовано по расписанию:", item.get("headline"))
@@ -1522,8 +1522,11 @@ def process_scheduled_callback(action, draft_id, callback_id, chat_id, state, us
         save_json(SCHEDULED_FILE, scheduled)
         mark_preview(item, "↩️ Возвращено в черновики")
         drafts = load_json(DRAFTS_FILE, [])
-        drafts.append({key: value for key, value in item.items()
-                       if key not in ("scheduled_at", "scheduled_chat")})
+        restored = {key: value for key, value in item.items()
+                    if key not in ("scheduled_at", "scheduled_chat")}
+        drafts.append(restored)
+        save_json(DRAFTS_FILE, drafts)
+        update_draft_preview(restored)
         save_json(DRAFTS_FILE, drafts)
         callback_answer(callback_id, "Возвращено в черновики")
         refresh_drafts_dashboard(state, chat_id)
@@ -1837,6 +1840,7 @@ def process_admin_callback(callback, state):
     if action == "delay":
         parts = callback.get("data", "").split(":")
         preset = next((entry for entry in SCHEDULE_PRESETS if len(parts) == 3 and entry[2] == parts[1]), None)
+        draft_id = parts[2] if len(parts) == 3 else ""
         if not preset or not schedule_draft(draft_id, time.time() + preset[1], callback_chat.get("id"), state):
             callback_answer(callback_id, "Не удалось запланировать")
             return
