@@ -11,6 +11,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote
+from zoneinfo import ZoneInfo
 
 import feedparser
 import requests
@@ -57,9 +58,11 @@ SETTINGS_FILE = data_path("settings.json")   # настройки
 DRAFTS_FILE = data_path("drafts.json")       # черновики
 DATA_LOCK = threading.RLock()
 MANUAL_SEARCH_LOCK = threading.Lock()
-AUTO_INTERVAL_SECONDS = 60 * 60
+AUTO_INTERVAL_SECONDS = 60 * 60  # обычная публикация раз в час
+SEARCH_RETRY_SECONDS = 10 * 60  # если очередь пуста, повторный поиск через 10 минут
+IMPORTANT_POST_DELAY_SECONDS = 30 * 60  # важная дополнительная новость через 30 минут
 MAX_AGE_HOURS = 72
-POSTS_PER_BATCH = 3
+POSTS_PER_BATCH = 8
 QUEUE_MAX_AGE_MIN = 100
 PER_FEED = 40
 MAX_CANDIDATES = 70
@@ -912,31 +915,46 @@ def choose_many(items, state, count):
 Недавно уже опубликовано:
 {recent}
 
-Выбери от 1 до {count} новостей. В первую очередь ищи топы посещаемости/онлайна,
-интересные обновления популярных плейсов, события и новые функции для игроков.
+Выбери до {count} подходящих новостей и расположи их по интересности и важности.
+Самую интересную поставь первой. Не отбрасывай материал только потому, что он не самый
+интересный: если это реальная новость про Roblox или популярную игру Roblox, её можно
+сохранить в очередь для проверки администратором.
 Суды и юридические споры выбирай только если они напрямую и существенно влияют на игроков.
-Обычно выбирай ОДНУ самую интересную новость. Две или три — только при крупных событиях.
 Если несколько сайтов пишут об одном событии, выбери только один материал.
-Не выбирай повторы уже опубликованных новостей. Сравнивай именно события, а не формулировки: если изменились заголовок, источник или слова, но речь о том же событии, НЕ выбирай материал повторно.
+Не выбирай повторы уже опубликованных новостей или уже сохранённых черновиков.
+Сравнивай события, а не только заголовки: другой пересказ того же события — повтор.
+
+Отдельно укажи urgent_indices: только действительно срочные и исключительно важные новости,
+которые нельзя разумно ждать до следующего часового слота. Обычная интересная новость
+не должна попадать в urgent_indices. Такая новость может быть опубликована дополнительно
+через 30 минут после предыдущей публикации.
 
 {PROMPT_CATEGORIES}
-Расположи выбранные новости по важности.
 
 Заголовки:
 {listing}
 
-Ответь только JSON такого вида: {{"indices": [0, 2]}}.
-Укажи номера выбранных новостей. Не добавляй пояснения."""
+Ответь только JSON такого вида:
+{{"indices": [0, 2, 1], "urgent_indices": [2]}}.
+Укажи номера выбранных новостей в порядке публикации. Не добавляй пояснения."""
 
     data = gemini_json(prompt)
-    selected = []
-    for index in data.get("indices", []):
+    urgent_indices = set()
+    for value in data.get("urgent_indices", []):
         try:
-            index = int(index)
+            urgent_indices.add(int(value))
         except (TypeError, ValueError):
             continue
-        if 0 <= index < len(items) and items[index] not in selected:
-            selected.append(items[index])
+    selected = []
+    for value in data.get("indices", []):
+        try:
+            index = int(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= index < len(items) and all(existing.get("link") != items[index].get("link") for existing in selected):
+            item = dict(items[index])
+            item["urgent"] = index in urgent_indices
+            selected.append(item)
     return selected[:count]
 
 
@@ -984,7 +1002,8 @@ def rewrite_many(items):
     return posts
 
 
-def rewrite_one(item):
+def rewrite_one(item, instruction=""):
+    instruction = (instruction or "").strip()
     prompt = f"""Перепиши новость для русскоязычного Telegram-канала TIMNEWS про Roblox.
 Пиши коротко, живо и понятно игрокам. Заголовок интересный, но без кликбейта.
 Текст — 1–3 коротких предложения, максимум 450 символов.
@@ -1002,10 +1021,12 @@ def rewrite_one(item):
 😔 [отрицательный ответ]
 😴 [нейтральный ответ]
 Не добавляй ссылки, названия СМИ или упоминания источника.
+Пожелание администратора к перефразированию: {instruction or 'нет; сохрани исходный стиль и смысл'}.
+Если пожелание есть, выполни его, не меняя факты.
 
 Игра: {item.get('game') or item.get('tag') or 'Roblox (платформа)'}
 Заголовок: {item['title']}
-Текст: {item['summary']}
+Текст: {item.get('body') or item['summary']}
 
 Ответь только JSON: {{"headline": "короткий заголовок до 90 символов", "body": "текст новости"}}."""
     return gemini_json(prompt)
@@ -1023,7 +1044,7 @@ def tg(method, **kwargs):
     return response
 
 
-def render_text(post):
+def render_text(post, include_meta=False):
     headline = html.escape(str(post["headline"]).strip())
     body = html.escape(str(post["body"]).strip())
     footer = (
@@ -1033,12 +1054,17 @@ def render_text(post):
     text = f"<b>{headline}</b>"
     if body:
         text += f"\n\n{body}"
+    if include_meta:
+        game = html.escape(str(post.get("game") or "Roblox"))
+        created = post.get("created") or time.time()
+        added = datetime.fromtimestamp(created, ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y · %H:%M")
+        text = f"🎮 {game} · добавлена {added}\n\n" + text
     return text + f"\n\n{footer}"
 
 
-def send_post(chat_id, item, post, keyboard=None):
+def send_post(chat_id, item, post, keyboard=None, admin=False):
     """Отправляет пост в чат. Возвращает (успех, id сообщения, было ли фото)."""
-    text = render_text(post)
+    text = render_text(post, include_meta=admin)
     image = item.get("image")
     extra = {"reply_markup": json.dumps(keyboard)} if keyboard else {}
     if image and len(text) <= 1024:
@@ -1130,51 +1156,188 @@ def build_queue(state):
     return True
 
 
-def auto_main(state):
-    if state["queue"] and time.time() - state["built_at"] > QUEUE_MAX_AGE_MIN * 60:
-        print("Очередь устарела, собираю заново")
-        state["queue"] = []
+def refresh_drafts_dashboard(bot_state, chat_id=None):
+    """Обновляет сводку очереди в личном чате администратора."""
+    target = str(chat_id or OWNER_ID or "")
+    if not target:
+        return
+    drafts = load_json(DRAFTS_FILE, [])
+    next_at = float(bot_state.get("next_publish_at") or 0)
+    lines = [f"🗂 Черновики: {len(drafts)}"]
+    if next_at:
+        local_time = datetime.fromtimestamp(next_at, ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y в %H:%M")
+        lines.append(f"🕒 Следующая публикация: {local_time}")
+    if drafts:
+        lines.extend(["", "Очередь публикации:"])
+        for index, draft in enumerate(drafts[:20], 1):
+            game = draft.get("game") or "Roblox"
+            headline = str(draft.get("headline") or "Без заголовка").replace("\n", " ")
+            if len(headline) > 85:
+                headline = headline[:82] + "..."
+            lines.append(f"{index}. {game} — {headline}")
+        if len(drafts) > 20:
+            lines.append(f"...и ещё {len(drafts) - 20}")
+    else:
+        lines.append("Очередь пока пуста.")
+    message_text = "\n".join(lines)
+    dashboard = bot_state.get("drafts_dashboard") or {}
+    if dashboard.get("chat_id") == target and dashboard.get("message_id"):
+        response = tg("editMessageText", chat_id=target, message_id=dashboard["message_id"],
+                      text=message_text, disable_web_page_preview="true")
+        if response.ok or "message is not modified" in response.text.lower():
+            return
+    response = tg("sendMessage", chat_id=target, text=message_text, disable_web_page_preview="true")
+    if response.ok:
+        bot_state["drafts_dashboard"] = {
+            "chat_id": target,
+            "message_id": response.json()["result"]["message_id"],
+        }
 
-    if not state["queue"]:
+
+def queue_add_entries(entries, state, bot_state, notify=True):
+    """Добавляет найденные новости в постоянную очередь черновиков."""
+    drafts = load_json(DRAFTS_FILE, [])
+    existing_links = {str(d.get("link") or "") for d in drafts if d.get("link")}
+    existing_titles = [str(d.get("title") or "") for d in drafts if d.get("title")]
+    added = 0
+    for entry in entries:
+        link = str(entry.get("link") or "")
+        title = str(entry.get("title") or "")
+        if (link and link in existing_links) or (title and is_duplicate_story(title, existing_titles)):
+            continue
+        draft = {
+            "id": "d" + uuid.uuid4().hex[:10],
+            "headline": entry["headline"],
+            "body": entry["body"],
+            "image": resolve_image(entry),
+            "game": entry.get("game", ""),
+            "link": link,
+            "source": entry.get("source", ""),
+            "title": title,
+            "created": time.time(),
+            "urgent": bool(entry.get("urgent")),
+        }
+        if notify and OWNER_ID:
+            send_draft_preview(OWNER_ID, draft)
+        drafts.append(draft)
+        if link:
+            existing_links.add(link)
+            state["links"].append(link)
+        if title:
+            existing_titles.append(title)
+            state["titles"].append(norm(title))
+        state["headlines"].append(draft["headline"])
+        added += 1
+    save_json(DRAFTS_FILE, drafts)
+    save_state(state)
+    if added:
+        print("В очередь добавлено новостей:", added)
+    refresh_drafts_dashboard(bot_state)
+    return added
+
+
+def queue_main(state, bot_state):
+    """Один плановый слот — одна публикация; очередь и расписание переживают рестарт."""
+    now = time.time()
+    next_publish = float(bot_state.get("next_publish_at") or 0)
+    if not next_publish:
+        next_publish = now
+        bot_state["next_publish_at"] = next_publish
+    urgent_at = float(bot_state.get("urgent_publish_at") or 0)
+    due_normal = now >= next_publish
+    due_urgent = bool(urgent_at and now >= urgent_at)
+    drafts = load_json(DRAFTS_FILE, [])
+
+    # Ищем новые материалы при каждом обычном или срочном слоте.
+    # Если очередь пуста, повторяем поиск каждые 10 минут.
+    should_search = due_normal or due_urgent or (not drafts and now >= float(bot_state.get("next_search_at") or 0))
+    if should_search:
         try:
-            if not build_queue(state):
-                print("Публиковать нечего")
-                return
+            entries = make_entries(state)
+            queue_add_entries(entries, state, bot_state, notify=True)
         except Exception as error:
-            print(f"Ошибка подготовки новостей: {error}")
-            sys.exit(1)
+            print("Ошибка поиска и подготовки новостей:", error)
+        bot_state["last_search_at"] = now
+        drafts = load_json(DRAFTS_FILE, [])
 
-    first = True
-    while state["queue"]:
-        if not first:
-            time.sleep(30)  # пауза между постами одной подборки
-        first = False
+    if not due_normal and not due_urgent:
+        if should_search and not drafts:
+            bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+            bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
+        refresh_drafts_dashboard(bot_state)
+        return
 
-        item = state["queue"][0]
-        post = {"headline": item["headline"], "body": item["body"]}
+    selected_index = 0
+    if due_urgent:
+        urgent_index = next((i for i, draft in enumerate(drafts) if draft.get("urgent")), None)
+        if urgent_index is not None:
+            selected_index = urgent_index
+        elif not due_normal:
+            bot_state["urgent_publish_at"] = 0
+            refresh_drafts_dashboard(bot_state)
+            return
 
-        if not publish(item, post):
-            sys.exit("Не удалось опубликовать новость в Telegram")
+    if not drafts:
+        bot_state["urgent_publish_at"] = 0
+        bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+        bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
+        refresh_drafts_dashboard(bot_state)
+        print("Новостей пока нет. Повторный поиск через 10 минут.")
+        return
 
-        state["queue"].pop(0)
-        state["links"].append(item["link"])
-        state["titles"].append(norm(item["title"]))
-        state["headlines"].append(post["headline"].strip())
-        save_state(state)
-        print("Опубликовано:", post["headline"])
+    draft = drafts[selected_index]
+    if not publish(draft, draft):
+        bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+        if due_urgent:
+            bot_state["urgent_publish_at"] = now + SEARCH_RETRY_SECONDS
+        refresh_drafts_dashboard(bot_state)
+        return
 
-    print("Готово")
+    mark_preview(draft, "✅ Опубликовано автоматически")
+    drafts.pop(selected_index)
+    save_json(DRAFTS_FILE, drafts)
+    if draft.get("link"):
+        state["links"].append(draft["link"])
+    if draft.get("title"):
+        state["titles"].append(norm(draft["title"]))
+    state["headlines"].append(str(draft.get("headline", "")).strip())
+    save_state(state)
+
+    if due_normal:
+        bot_state["next_publish_at"] = now + AUTO_INTERVAL_SECONDS
+    if due_urgent:
+        bot_state["urgent_publish_at"] = 0
+
+    if not drafts:
+        bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+        bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
+    else:
+        bot_state["next_search_at"] = bot_state["next_publish_at"]
+        if not due_urgent and any(d.get("urgent") for d in drafts) and not bot_state.get("urgent_publish_at"):
+            bot_state["urgent_publish_at"] = now + IMPORTANT_POST_DELAY_SECONDS
+        elif due_urgent and any(d.get("urgent") for d in drafts):
+            bot_state["urgent_publish_at"] = now + IMPORTANT_POST_DELAY_SECONDS
+
+    print("Опубликовано автоматически:", draft.get("headline"))
+    refresh_drafts_dashboard(bot_state)
 
 
-# ========================= РЕЖИМ «ПРОВЕРКА»: сначала черновики вам =========================
+# ========================= ОЧЕРЕДЬ ЧЕРНОВИКОВ =========================
+
+
 def draft_keyboard(draft_id):
     return {
         "inline_keyboard": [
             [
-                {"text": "✅ Опубликовать", "callback_data": f"ok:{draft_id}"},
+                {"text": "✅ Опубликовать сейчас", "callback_data": f"ok:{draft_id}"},
                 {"text": "❌ Удалить", "callback_data": f"no:{draft_id}"},
             ],
-            [{"text": "✏️ Изменить", "callback_data": f"ed:{draft_id}"}],
+            [{"text": "🔄 Перефразировать", "callback_data": f"rw:{draft_id}"}],
+            [
+                {"text": "⬆️ В начало", "callback_data": f"top:{draft_id}"},
+                {"text": "⬆️ Выше", "callback_data": f"up:{draft_id}"},
+                {"text": "⬇️ Ниже", "callback_data": f"down:{draft_id}"},
+            ],
         ]
     }
 
@@ -1190,62 +1353,6 @@ def mark_preview(draft, label):
         message_id=preview["msg_id"],
         reply_markup=json.dumps(keyboard),
     )
-
-
-def review_main(state, settings):
-    drafts = load_json(DRAFTS_FILE, [])
-    timeout = int(settings.get("timeout_min") or 0)
-
-    # Авто-публикация черновиков, которые вы не успели проверить.
-    if timeout > 0 and drafts:
-        keep = []
-        for draft in drafts:
-            if time.time() - draft.get("created", 0) > timeout * 60 and publish(draft, draft):
-                print("Опубликовано автоматически:", draft["headline"])
-                mark_preview(draft, "✅ Опубликовано автоматически")
-            else:
-                keep.append(draft)
-        drafts = keep
-        save_json(DRAFTS_FILE, drafts)
-
-    if drafts:
-        print("Жду вашего решения по черновикам:", len(drafts))
-        return
-
-    if not OWNER_ID:
-        sys.exit("Режим проверки включён, но не задан секрет OWNER_ID")
-
-    entries = make_entries(state)
-    if not entries:
-        return
-    tg(
-        "sendMessage",
-        chat_id=OWNER_ID,
-        text=f"🆕 Новые черновики: {len(entries)}. Проверьте и нажмите кнопку под каждым.",
-    )
-    for index, entry in enumerate(entries):
-        draft = {
-            "id": f"d{int(time.time())}_{index}",
-            "headline": entry["headline"],
-            "body": entry["body"],
-            "image": resolve_image(entry),
-            "game": entry.get("game", ""),
-            "link": entry["link"],
-            "source": entry["source"],
-            "title": entry["title"],
-            "created": time.time(),
-        }
-        ok, message_id, has_photo = send_post(OWNER_ID, draft, draft, draft_keyboard(draft["id"]))
-        draft["preview"] = (
-            {"chat": OWNER_ID, "msg_id": message_id, "photo": has_photo} if ok else None
-        )
-        drafts.append(draft)
-        state["links"].append(draft["link"])
-        state["titles"].append(norm(draft["title"]))
-        state["headlines"].append(draft["headline"].strip())
-    save_state(state)
-    save_json(DRAFTS_FILE, drafts)
-    print("Черновиков отправлено вам:", len(drafts))
 
 
 # ========================= TELEGRAM ADMIN SERVICE =========================
@@ -1275,6 +1382,10 @@ def bot_state_load():
         data = {}
     data.setdefault("offset", 0)
     data.setdefault("sessions", {})
+    data.setdefault("next_publish_at", 0)
+    data.setdefault("urgent_publish_at", 0)
+    data.setdefault("next_search_at", 0)
+    data.setdefault("drafts_dashboard", None)
     return data
 
 
@@ -1291,10 +1402,27 @@ def callback_answer(callback_id, text):
 
 
 def send_draft_preview(chat_id, draft):
-    ok, msg_id, photo = send_post(chat_id, draft, draft, draft_keyboard(draft["id"]))
+    ok, msg_id, photo = send_post(chat_id, draft, draft, draft_keyboard(draft["id"]), admin=True)
     if ok:
         draft["preview"] = {"chat": chat_id, "msg_id": msg_id, "photo": photo}
     return ok
+
+
+def update_draft_preview(draft):
+    preview = draft.get("preview") or {}
+    if not preview.get("msg_id"):
+        return send_draft_preview(OWNER_ID, draft)
+    field = "caption" if preview.get("photo") else "text"
+    method = "editMessageCaption" if preview.get("photo") else "editMessageText"
+    response = tg(
+        method,
+        chat_id=preview.get("chat", OWNER_ID),
+        message_id=preview["msg_id"],
+        **{field: render_text(draft, include_meta=True)},
+        parse_mode="HTML",
+        reply_markup=json.dumps(draft_keyboard(draft["id"])),
+    )
+    return response.ok
 
 
 def make_proposal_draft(chat_id, user_id, session):
@@ -1322,52 +1450,24 @@ def make_proposal_draft(chat_id, user_id, session):
         drafts = load_json(DRAFTS_FILE, [])
         drafts.append(draft)
         save_json(DRAFTS_FILE, drafts)
-        tg("sendMessage", chat_id=chat_id, text="Черновик готов. Проверь его и нажми кнопку под постом.")
+        refresh_drafts_dashboard(bot_state_load(), chat_id)
+        tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
 
 
 def manual_search_worker(chat_id, user_id):
-    """Ищет новости вручную и отправляет их администратору только как черновики."""
+    """Ручной поиск добавляет результаты в общую очередь, не публикуя их сразу."""
     if not MANUAL_SEARCH_LOCK.acquire(blocking=False):
         tg("sendMessage", chat_id=chat_id, text="Поиск уже выполняется. Дождись его завершения.")
         return
-
     try:
         tg("sendMessage", chat_id=chat_id, text="🔎 Ищу свежие новости Roblox. Это может занять несколько минут.")
         with DATA_LOCK:
             state_data = load_state()
+            bot_state = bot_state_load()
             entries = make_entries(state_data)
-            if not entries:
-                tg("sendMessage", chat_id=chat_id, text="Подходящих новых новостей не найдено.")
-                return
-
-            drafts = load_json(DRAFTS_FILE, [])
-            created = 0
-            for index, entry in enumerate(entries):
-                draft = {
-                    "id": "m" + uuid.uuid4().hex[:10],
-                    "headline": entry["headline"],
-                    "body": entry["body"],
-                    "image": resolve_image(entry),
-                    "game": entry.get("game", ""),
-                    "link": entry.get("link", ""),
-                    "source": entry.get("source", ""),
-                    "title": entry.get("title", ""),
-                    "created": time.time(),
-                    "submitted_by": str(user_id),
-                }
-                if send_draft_preview(chat_id, draft):
-                    drafts.append(draft)
-                    if draft.get("link"):
-                        state_data["links"].append(draft["link"])
-                    if draft.get("title"):
-                        state_data["titles"].append(norm(draft["title"]))
-                    state_data["headlines"].append(draft["headline"])
-                    created += 1
-
-            save_state(state_data)
-            save_json(DRAFTS_FILE, drafts)
-            tg("sendMessage", chat_id=chat_id,
-               text=f"Готово! Подготовлено черновиков: {created}. Публикация будет только после твоего подтверждения.")
+            added = queue_add_entries(entries, state_data, bot_state, notify=True)
+            bot_state_save(bot_state)
+            tg("sendMessage", chat_id=chat_id, text=f"Готово! В очередь добавлено новостей: {added}.")
     except Exception as error:
         print("Manual search error:", error)
         tg("sendMessage", chat_id=chat_id, text="Во время ручного поиска произошла ошибка. Посмотри журнал FadeHost.")
@@ -1390,6 +1490,7 @@ def process_admin_message(message, state):
     if text.startswith("/start") or text == "/menu":
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id)
+        refresh_drafts_dashboard(state, chat_id)
     elif text in ("Отмена", "/cancel"):
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id, "Действие отменено.")
@@ -1406,52 +1507,39 @@ def process_admin_message(message, state):
         send_admin_menu(chat_id, "Текущий режим: " + mode + ".")
     elif text == "🗂 Черновики":
         drafts = load_json(DRAFTS_FILE, [])
-        tg("sendMessage", chat_id=chat_id, text=f"Черновиков: {len(drafts)}")
-        for draft in drafts[-10:]:
-            send_draft_preview(chat_id, draft)
+        refresh_drafts_dashboard(state, chat_id)
+        for draft in drafts:
+            if not draft.get("preview"):
+                send_draft_preview(chat_id, draft)
         save_json(DRAFTS_FILE, drafts)
-    elif session.get("mode") == "edit":
-        lines = text.splitlines()
-        headline = lines[0].strip() if lines else ""
-        body = "\n".join(lines[1:]).strip()
-        if not headline or not body:
-            tg("sendMessage", chat_id=chat_id, text="Отправь минимум две части: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».")
+    elif session.get("mode") == "rewrite":
+        instruction = text.strip()
+        if not instruction:
+            tg("sendMessage", chat_id=chat_id, text="Напиши, как изменить новость: например, «сделай короче» или «добавь интригу».")
             return
         drafts = load_json(DRAFTS_FILE, [])
-        found = False
-        for draft in drafts:
-            if draft.get("id") != session.get("draft_id"):
-                continue
+        draft = next((item for item in drafts if item.get("id") == session.get("draft_id")), None)
+        if not draft:
+            state["sessions"].pop(user_id, None)
+            tg("sendMessage", chat_id=chat_id, text="Черновик не найден.")
+            return
+        try:
+            rewritten = rewrite_one(draft, instruction)
+            headline = str(rewritten.get("headline") or "").strip()
+            body = str(rewritten.get("body") or "").strip()
+            if not headline or not body:
+                raise ValueError("Пустой ответ Gemini")
             draft["headline"] = headline[:90]
-            draft["body"] = body[:600]
-            preview = draft.get("preview") or {}
-            if preview.get("msg_id"):
-                field = "caption" if preview.get("photo") else "text"
-                method = "editMessageCaption" if preview.get("photo") else "editMessageText"
-                result = tg(
-                    method,
-                    chat_id=preview.get("chat", chat_id),
-                    message_id=preview["msg_id"],
-                    **{field: render_text(draft)},
-                    parse_mode="HTML",
-                    reply_markup=json.dumps(draft_keyboard(draft["id"])),
-                )
-                if not result.ok:
-                    tg("sendMessage", chat_id=chat_id, text="Не удалось обновить предпросмотр. Черновик не изменён.")
-                    return
-            else:
-                if not send_draft_preview(chat_id, draft):
-                    tg("sendMessage", chat_id=chat_id, text="Не удалось обновить предпросмотр. Черновик не изменён.")
-                    return
-            found = True
-            break
-        if found:
+            draft["body"] = body[:900]
+            if not update_draft_preview(draft):
+                raise RuntimeError("Не удалось обновить сообщение с черновиком")
             save_json(DRAFTS_FILE, drafts)
             state["sessions"].pop(user_id, None)
-            tg("sendMessage", chat_id=chat_id, text="Черновик обновлён. Проверь заголовок и текст, затем нажми «Опубликовать».")
-        else:
-            state["sessions"].pop(user_id, None)
-            tg("sendMessage", chat_id=chat_id, text="Черновик не найден. Открой «Черновики» и попробуй снова.")
+            tg("sendMessage", chat_id=chat_id, text="Готово! Новая версия сохранена в черновике.")
+            refresh_drafts_dashboard(state, chat_id)
+        except Exception as error:
+            print("Draft rewrite error:", error)
+            tg("sendMessage", chat_id=chat_id, text="Не удалось перефразировать новость. Попробуй ещё раз позже.")
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "✅ готово", "/done"):
             state["sessions"].pop(user_id, None)
@@ -1484,11 +1572,33 @@ def process_admin_callback(callback, state):
     if action == "noop":
         callback_answer(callback_id, "Уже обработано")
         return
+
     drafts = load_json(DRAFTS_FILE, [])
-    draft = next((d for d in drafts if d.get("id") == draft_id), None)
-    if not draft:
+    draft_index = next((i for i, item in enumerate(drafts) if item.get("id") == draft_id), None)
+    if draft_index is None:
         callback_answer(callback_id, "Черновик не найден")
         return
+    draft = drafts[draft_index]
+
+    if action in ("top", "up", "down"):
+        if action == "top":
+            drafts.insert(0, drafts.pop(draft_index))
+        elif action == "up" and draft_index > 0:
+            drafts[draft_index - 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index - 1]
+        elif action == "down" and draft_index < len(drafts) - 1:
+            drafts[draft_index + 1], drafts[draft_index] = drafts[draft_index], drafts[draft_index + 1]
+        save_json(DRAFTS_FILE, drafts)
+        callback_answer(callback_id, "Порядок очереди обновлён")
+        refresh_drafts_dashboard(state, callback_chat.get("id"))
+        return
+
+    if action == "rw":
+        state["sessions"][user_id] = {"mode": "rewrite", "draft_id": draft_id}
+        callback_answer(callback_id, "Жду пожелание")
+        tg("sendMessage", chat_id=callback_chat.get("id"),
+           text="Как перефразировать новость? Например: «сделай короче», «добавь интригу», «больше эмодзи».")
+        return
+
     if action == "ok":
         if publish(draft, draft):
             mark_preview(draft, "✅ Опубликовано")
@@ -1499,39 +1609,32 @@ def process_admin_callback(callback, state):
                 state_data["titles"].append(norm(draft["title"]))
             state_data["headlines"].append(draft.get("headline", ""))
             save_state(state_data)
-            save_json(DRAFTS_FILE, [d for d in drafts if d.get("id") != draft_id])
+            save_json(DRAFTS_FILE, [item for item in drafts if item.get("id") != draft_id])
             callback_answer(callback_id, "Опубликовано!")
+            refresh_drafts_dashboard(state, callback_chat.get("id"))
         else:
             callback_answer(callback_id, "Ошибка публикации")
     elif action == "no":
         mark_preview(draft, "🗑 Удалено")
-        save_json(DRAFTS_FILE, [d for d in drafts if d.get("id") != draft_id])
+        # История state остаётся: удалённая новость не будет предложена повторно.
+        save_json(DRAFTS_FILE, [item for item in drafts if item.get("id") != draft_id])
         callback_answer(callback_id, "Удалено")
-    elif action == "ed":
-        state["sessions"][user_id] = {"mode": "edit", "draft_id": draft_id}
-        callback_answer(callback_id, "Жду новый текст")
-        tg("sendMessage", chat_id=callback["message"]["chat"]["id"],
-           text="Пришли новый пост: первая строка — заголовок, ниже — текст. Для отмены нажми «Отмена».",
-           reply_markup=json.dumps({"keyboard": [[{"text": "Отмена"}]], "resize_keyboard": True}))
+        refresh_drafts_dashboard(state, callback_chat.get("id"))
     else:
         callback_answer(callback_id, "Неизвестная команда")
 
-
 def scheduled_news_loop():
-    """Запускает автоматический поиск на том же хранилище, что и Telegram-пульт."""
+    """Проверяет сохранённое расписание; рестарт не сбрасывает очередь и время."""
     while True:
         try:
             with DATA_LOCK:
                 state_data = load_state()
-                settings = load_json(SETTINGS_FILE, {})
-                if settings.get("mode") == "review":
-                    review_main(state_data, settings)
-                else:
-                    auto_main(state_data)
+                bot_state = bot_state_load()
+                queue_main(state_data, bot_state)
+                bot_state_save(bot_state)
         except BaseException as error:
-            # Ошибка одного цикла не должна останавливать Telegram-пульт.
             print("News cycle error:", error)
-        time.sleep(AUTO_INTERVAL_SECONDS)
+        time.sleep(30)
 
 
 def service_main():
@@ -1582,11 +1685,9 @@ def main():
         service_main()
         return
     state = load_state()
-    settings = load_json(SETTINGS_FILE, {})
-    if settings.get("mode") == "review":
-        review_main(state, settings)
-    else:
-        auto_main(state)
+    bot_state = bot_state_load()
+    queue_main(state, bot_state)
+    bot_state_save(bot_state)
 
 
 if __name__ == "__main__":
