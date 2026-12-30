@@ -288,17 +288,22 @@ def load_json(path, default):
     with DATA_LOCK:
         try:
             with open(path, encoding="utf-8") as file:
-                return json.load(file)
+                data = json.load(file)
+            if isinstance(default, (dict, list)) and not isinstance(data, type(default)):
+                raise ValueError(
+                    f"ожидался {type(default).__name__}, получен {type(data).__name__}"
+                )
+            return data
         except FileNotFoundError:
             return default
-        except json.JSONDecodeError as error:
-            # Keep the damaged file for recovery instead of silently losing it.
+        except (json.JSONDecodeError, ValueError) as error:
+            # Keep invalid data for recovery instead of silently losing it.
             backup = f"{path}.corrupt-{int(time.time())}-{uuid.uuid4().hex[:6]}"
             try:
                 shutil.copy2(path, backup)
-                print(f"Повреждён JSON; исходный файл сохранён: {backup} ({error})")
+                print(f"Некорректный JSON; исходный файл сохранён: {backup} ({error})")
             except OSError as backup_error:
-                print(f"Не удалось сохранить копию повреждённого JSON {path}: {backup_error}")
+                print(f"Не удалось сохранить копию файла {path}: {backup_error}")
             return default
 
 
