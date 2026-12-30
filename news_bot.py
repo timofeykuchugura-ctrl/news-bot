@@ -1188,10 +1188,11 @@ def rewrite_one(item, instruction=""):
 
 # ========================= TELEGRAM =========================
 def tg(method, **kwargs):
+    # Keep a slow Telegram API call from freezing the admin service for a minute.
     response = requests.post(
         f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}",
         data=kwargs,
-        timeout=60,
+        timeout=(3.05, 12),
     )
     if not response.ok and "message is not modified" not in response.text.lower():
         print(f"Telegram error ({method}): {response.text}")
@@ -1830,6 +1831,79 @@ def proposal_worker(chat_id, user_id, session, bot_state):
            text="Не удалось обработать предложение. Попробуй ещё раз позже.")
 
 
+def rewrite_draft_worker(chat_id, draft_id, instruction):
+    """Перефразирует черновик в фоне, не блокируя приём следующих нажатий."""
+    try:
+        drafts = load_json(DRAFTS_FILE, [])
+        draft = next((item for item in drafts if item.get("id") == draft_id), None)
+        if not draft:
+            tg("sendMessage", chat_id=chat_id, text="Черновик не найден.")
+            return
+        rewritten = rewrite_one(draft, instruction)
+        headline = str(rewritten.get("headline") or "").strip()
+        body = str(rewritten.get("body") or "").strip()
+        if not headline or not body:
+            raise ValueError("Пустой ответ Gemini")
+        draft["headline_emoji"] = str(
+            rewritten.get("headline_emoji") or draft.get("headline_emoji") or "📰"
+        ).strip().split()[0]
+        draft["headline"] = headline[:90]
+        draft["body"] = body[:900]
+        if not update_draft_preview(draft):
+            raise RuntimeError("Не удалось обновить сообщение с черновиком")
+        save_json(DRAFTS_FILE, drafts)
+        tg("sendMessage", chat_id=chat_id, text="Готово! Новая версия сохранена в черновике.")
+        refresh_drafts_dashboard(bot_state_load(), chat_id)
+    except Exception as error:
+        print("Draft rewrite error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось перефразировать новость. Попробуй ещё раз позже.")
+
+
+def drafts_queue_worker(chat_id):
+    """Показывает карточки очереди вне основного обработчика обновлений."""
+    try:
+        drafts = load_json(DRAFTS_FILE, [])
+        bot_state = bot_state_load()
+        if not drafts:
+            tg("sendMessage", chat_id=chat_id,
+               text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
+        refresh_drafts_dashboard(bot_state, chat_id, force_new=True)
+        for draft in drafts:
+            if not send_draft_preview(chat_id, draft):
+                tg("sendMessage", chat_id=chat_id,
+                   text=f"⚠️ Не удалось показать карточку черновика: {draft.get('headline', 'Без заголовка')}")
+        save_json(DRAFTS_FILE, drafts)
+        bot_state_save(bot_state)
+    except Exception as error:
+        print("Draft queue display error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось загрузить черновики. Попробуй открыть раздел ещё раз.")
+
+
+def scheduled_list_worker(chat_id):
+    try:
+        show_scheduled_posts(chat_id)
+    except Exception as error:
+        print("Scheduled list display error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось загрузить запланированные публикации. Попробуй ещё раз.")
+
+
+def publish_callback_worker(callback, state):
+    """Публикует новость в фоне после немедленного ответа на нажатие."""
+    chat_id = ((callback.get("message") or {}).get("chat") or {}).get("id")
+    action = (callback.get("data") or "").partition(":")[0]
+    try:
+        _process_admin_callback(callback, state)
+        if action == "ok":
+            tg("sendMessage", chat_id=chat_id, text="✅ Новость опубликована.")
+    except Exception as error:
+        print("Admin publish worker error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось выполнить публикацию. Черновик сохранён, попробуй ещё раз.")
+
+
 def manual_search_worker(chat_id, user_id):
     """Ручной поиск добавляет результаты в общую очередь, не публикуя их сразу."""
     if not MANUAL_SEARCH_LOCK.acquire(blocking=False):
@@ -1884,20 +1958,15 @@ def process_admin_message(message, state):
     elif text == "⚙️ Настройки":
         send_admin_menu(chat_id, "Расписание: одна публикация примерно раз в час. Если найдена действительно срочная новость, дополнительная публикация — через 30 минут.")
     elif text == "🗂 Черновики":
-        drafts = load_json(DRAFTS_FILE, [])
-        if not drafts:
-            tg("sendMessage", chat_id=chat_id, text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
-        refresh_drafts_dashboard(state, chat_id, force_new=True)
-        # Re-send every draft as a full interactive card whenever the admin
-        # opens the queue. The stored preview may point to an old message that
-        # is no longer visible in the current chat history.
-        for draft in drafts:
-            if not send_draft_preview(chat_id, draft):
-                tg("sendMessage", chat_id=chat_id,
-                   text=f"⚠️ Не удалось показать карточку черновика: {draft.get('headline', 'Без заголовка')}")
-        save_json(DRAFTS_FILE, drafts)
+        threading.Thread(
+            target=drafts_queue_worker, args=(chat_id,),
+            name="timnews-drafts-display", daemon=True,
+        ).start()
     elif text == "🕒 Запланировано":
-        show_scheduled_posts(chat_id)
+        threading.Thread(
+            target=scheduled_list_worker, args=(chat_id,),
+            name="timnews-scheduled-display", daemon=True,
+        ).start()
     elif session.get("mode") == "schedule_custom":
         scheduled_at = parse_local_schedule(text)
         if not scheduled_at:
@@ -1923,32 +1992,22 @@ def process_admin_message(message, state):
     elif session.get("mode") == "rewrite":
         instruction = text.strip()
         if not instruction:
-            tg("sendMessage", chat_id=chat_id, text="Напиши, как изменить новость: например, «сделай короче» или «добавь интригу».")
+            tg("sendMessage", chat_id=chat_id,
+               text="Напиши, как изменить новость: например, «сделай короче» или «добавь интригу».")
             return
+        draft_id = session.get("draft_id")
         drafts = load_json(DRAFTS_FILE, [])
-        draft = next((item for item in drafts if item.get("id") == session.get("draft_id")), None)
-        if not draft:
+        if not any(item.get("id") == draft_id for item in drafts):
             state["sessions"].pop(user_id, None)
             tg("sendMessage", chat_id=chat_id, text="Черновик не найден.")
             return
-        try:
-            rewritten = rewrite_one(draft, instruction)
-            headline = str(rewritten.get("headline") or "").strip()
-            body = str(rewritten.get("body") or "").strip()
-            if not headline or not body:
-                raise ValueError("Пустой ответ Gemini")
-            draft["headline_emoji"] = str(rewritten.get("headline_emoji") or draft.get("headline_emoji") or "📰").strip().split()[0]
-            draft["headline"] = headline[:90]
-            draft["body"] = body[:900]
-            if not update_draft_preview(draft):
-                raise RuntimeError("Не удалось обновить сообщение с черновиком")
-            save_json(DRAFTS_FILE, drafts)
-            state["sessions"].pop(user_id, None)
-            tg("sendMessage", chat_id=chat_id, text="Готово! Новая версия сохранена в черновике.")
-            refresh_drafts_dashboard(state, chat_id)
-        except Exception as error:
-            print("Draft rewrite error:", error)
-            tg("sendMessage", chat_id=chat_id, text="Не удалось перефразировать новость. Попробуй ещё раз позже.")
+        state["sessions"].pop(user_id, None)
+        tg("sendMessage", chat_id=chat_id,
+           text="⏳ Перефразирую новость. Остальные кнопки продолжают работать.")
+        threading.Thread(
+            target=rewrite_draft_worker, args=(chat_id, draft_id, instruction),
+            name="timnews-draft-rewrite", daemon=True,
+        ).start()
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "✅ готово", "/done"):
             if not session.get("texts"):
@@ -2098,13 +2157,25 @@ def _process_admin_callback(callback, state):
 
 
 def process_admin_callback(callback, state):
-    """Гарантирует ответ Telegram на каждое нажатие inline-кнопки."""
+    """Быстро подтверждает нажатие; публикацию выполняет в отдельном потоке."""
     callback_id = callback.get("id")
+    action = (callback.get("data") or "").partition(":")[0]
+    if action in ("ok", "spublish"):
+        callback_answer(callback_id, "Публикую новость…")
+        threading.Thread(
+            target=publish_callback_worker, args=(callback, dict(state)),
+            name="timnews-admin-publish", daemon=True,
+        ).start()
+        return
     try:
         _process_admin_callback(callback, state)
     except Exception as error:
         print("Admin button error:", error)
         callback_answer(callback_id, "Не удалось выполнить действие. Попробуй ещё раз.")
+        chat_id = ((callback.get("message") or {}).get("chat") or {}).get("id")
+        if chat_id:
+            tg("sendMessage", chat_id=chat_id,
+               text="Не удалось выполнить действие. Попробуй ещё раз.")
 
 def scheduled_news_loop():
     """Проверяет сохранённое расписание; рестарт не сбрасывает очередь и время."""
