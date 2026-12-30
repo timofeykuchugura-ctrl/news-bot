@@ -1148,32 +1148,6 @@ def rewrite_one(item, instruction=""):
 
 
 # ========================= TELEGRAM =========================
-_ADMIN_ERROR_ALERTS = {}
-ADMIN_ERROR_ALERT_COOLDOWN = 15 * 60
-
-
-def notify_admin_error(category, error):
-    """Sends a rate-limited operational error notice to bot owners."""
-    now = time.time()
-    last_sent = _ADMIN_ERROR_ALERTS.get(category, 0)
-    if now - last_sent < ADMIN_ERROR_ALERT_COOLDOWN:
-        return
-    _ADMIN_ERROR_ALERTS[category] = now
-    message = (
-        f"⚠️ <b>TIMNEWS: ошибка в работе бота</b>\\n"
-        f"Раздел: {html.escape(str(category))}\\n"
-        f"Причина: <code>{html.escape(str(error)[:1200])}</code>\\n\\n"
-        "Бот попробует продолжить работу автоматически."
-    )
-    for owner_id in OWNER_IDS:
-        try:
-            response = tg("sendMessage", chat_id=owner_id, text=message, parse_mode="HTML")
-            if not response.ok:
-                print(f"Admin error alert failed for {owner_id}: {response.text}")
-        except Exception as alert_error:
-            print("Admin error alert exception:", alert_error)
-
-
 def tg(method, **kwargs):
     response = requests.post(
         f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}",
@@ -2022,7 +1996,6 @@ def scheduled_news_loop():
                 bot_state_save(bot_state)
         except BaseException as error:
             print("News cycle error:", error)
-            notify_admin_error("Цикл новостей", error)
         time.sleep(30)
 
 
@@ -2070,7 +2043,6 @@ def service_main():
             break
         except Exception as error:
             print("Telegram service error:", error)
-            notify_admin_error("Связь с Telegram", error)
             time.sleep(5)
 
 
