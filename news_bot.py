@@ -1636,6 +1636,7 @@ def process_scheduled_callback(action, draft_id, callback_id, chat_id, state, us
     item = next((entry for entry in scheduled if entry.get("id") == draft_id), None)
     if not item:
         callback_answer(callback_id, "Запланированная публикация не найдена")
+        tg("sendMessage", chat_id=chat_id, text="Эта запланированная публикация уже не найдена.")
         return
     if action == "scancel":
         scheduled.remove(item)
@@ -1657,8 +1658,10 @@ def process_scheduled_callback(action, draft_id, callback_id, chat_id, state, us
             scheduled.remove(item)
             save_json(SCHEDULED_FILE, scheduled)
             callback_answer(callback_id, "Опубликовано!")
+            tg("sendMessage", chat_id=chat_id, text="✅ Запланированная новость опубликована.")
         else:
             callback_answer(callback_id, "Ошибка публикации")
+            tg("sendMessage", chat_id=chat_id, text="Не удалось опубликовать новость. Черновик оставлен в расписании.")
     elif action == "schange":
         state["sessions"][user_id] = {"mode": "schedule_custom", "draft_id": draft_id, "scheduled": True}
         callback_answer(callback_id, "Жду дату и время")
@@ -1987,6 +1990,7 @@ def process_admin_callback(callback, state):
         drafts = load_json(DRAFTS_FILE, [])
         if not any(item.get("id") == draft_id for item in drafts):
             callback_answer(callback_id, "Черновик не найден")
+            tg("sendMessage", chat_id=callback_chat.get("id"), text="Этот черновик уже не найден. Обнови раздел «Черновики».")
             return
         callback_answer(callback_id, "Выбери время")
         tg("sendMessage", chat_id=callback_chat.get("id"), text="Когда опубликовать новость?",
@@ -2004,6 +2008,7 @@ def process_admin_callback(callback, state):
         draft_id = parts[2] if len(parts) == 3 else ""
         if not preset or not schedule_draft(draft_id, time.time() + preset[1], callback_chat.get("id"), state):
             callback_answer(callback_id, "Не удалось запланировать")
+            tg("sendMessage", chat_id=callback_chat.get("id"), text="Не удалось запланировать публикацию. Проверь, что черновик ещё существует.")
             return
         callback_answer(callback_id, "Запланировано")
         return
@@ -2012,6 +2017,7 @@ def process_admin_callback(callback, state):
     draft_index = next((i for i, item in enumerate(drafts) if item.get("id") == draft_id), None)
     if draft_index is None:
         callback_answer(callback_id, "Черновик не найден")
+        tg("sendMessage", chat_id=callback_chat.get("id"), text="Этот черновик уже не найден. Обнови раздел «Черновики».")
         return
     draft = drafts[draft_index]
 
@@ -2054,6 +2060,7 @@ def process_admin_callback(callback, state):
             refresh_drafts_dashboard(state, callback_chat.get("id"))
         else:
             callback_answer(callback_id, "Ошибка публикации")
+            tg("sendMessage", chat_id=callback_chat.get("id"), text="Не удалось опубликовать новость. Черновик сохранён, попробуй ещё раз позже.")
     elif action == "no":
         mark_preview(draft, "🗑 Удалено")
         # История state остаётся: удалённая новость не будет предложена повторно.
@@ -2062,6 +2069,7 @@ def process_admin_callback(callback, state):
         refresh_drafts_dashboard(state, callback_chat.get("id"))
     else:
         callback_answer(callback_id, "Неизвестная команда")
+        tg("sendMessage", chat_id=callback_chat.get("id"), text="Неизвестное действие. Открой раздел «Черновики» заново.")
 
 def scheduled_news_loop():
     """Проверяет сохранённое расписание; рестарт не сбрасывает очередь и время."""
