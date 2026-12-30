@@ -1318,8 +1318,8 @@ def build_queue(state):
     return True
 
 
-def refresh_drafts_dashboard(bot_state, chat_id=None):
-    """Обновляет сводку очереди в личном чате администратора."""
+def refresh_drafts_dashboard(bot_state, chat_id=None, force_new=False):
+    """Обновляет сводку очереди; по запросу отправляет новое видимое сообщение."""
     target = str(chat_id or OWNER_ID or "")
     if not target:
         return
@@ -1343,7 +1343,7 @@ def refresh_drafts_dashboard(bot_state, chat_id=None):
         lines.append("📭 Черновик пустой — новых новостей пока нет.")
     message_text = "\n".join(lines)
     dashboard = bot_state.get("drafts_dashboard") or {}
-    if dashboard.get("chat_id") == target and dashboard.get("message_id"):
+    if not force_new and dashboard.get("chat_id") == target and dashboard.get("message_id"):
         response = tg("editMessageText", chat_id=target, message_id=dashboard["message_id"],
                       text=message_text, disable_web_page_preview="true")
         if response.ok or "message is not modified" in response.text.lower():
@@ -1887,7 +1887,7 @@ def process_admin_message(message, state):
         drafts = load_json(DRAFTS_FILE, [])
         if not drafts:
             tg("sendMessage", chat_id=chat_id, text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
-        refresh_drafts_dashboard(state, chat_id)
+        refresh_drafts_dashboard(state, chat_id, force_new=True)
         for draft in drafts:
             if not draft.get("preview"):
                 send_draft_preview(chat_id, draft)
