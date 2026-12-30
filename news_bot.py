@@ -1154,7 +1154,7 @@ def tg(method, **kwargs):
         data=kwargs,
         timeout=60,
     )
-    if not response.ok:
+    if not response.ok and "message is not modified" not in response.text.lower():
         print(f"Telegram error ({method}): {response.text}")
     return response
 
