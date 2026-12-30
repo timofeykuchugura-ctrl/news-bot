@@ -1297,6 +1297,7 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
 
 def queue_main(state, bot_state):
     """Один плановый слот — одна публикация; очередь и расписание переживают рестарт."""
+    process_due_scheduled()
     now = time.time()
     next_publish = float(bot_state.get("next_publish_at") or 0)
     if bot_state.get("schedule_version") != 2:
@@ -1731,6 +1732,30 @@ def process_admin_message(message, state):
             if not draft.get("preview"):
                 send_draft_preview(chat_id, draft)
         save_json(DRAFTS_FILE, drafts)
+    elif text == "🕒 Запланировано":
+        show_scheduled_posts(chat_id)
+    elif session.get("mode") == "schedule_custom":
+        scheduled_at = parse_local_schedule(text)
+        if not scheduled_at:
+            tg("sendMessage", chat_id=chat_id, text="Укажи будущую дату в формате ДД.ММ.ГГГГ ЧЧ:ММ, например 31.12.2026 18:30.")
+            return
+        draft_id = session.get("draft_id")
+        if session.get("scheduled"):
+            items = load_scheduled()
+            item = next((entry for entry in items if entry.get("id") == draft_id), None)
+            if not item:
+                state["sessions"].pop(user_id, None)
+                tg("sendMessage", chat_id=chat_id, text="Запланированная публикация не найдена.")
+                return
+            item["scheduled_at"] = scheduled_at
+            save_json(SCHEDULED_FILE, sorted(items, key=lambda entry: float(entry.get("scheduled_at") or 0)))
+            state["sessions"].pop(user_id, None)
+            tg("sendMessage", chat_id=chat_id, text="Время публикации изменено.")
+            show_scheduled_posts(chat_id)
+        elif schedule_draft(draft_id, scheduled_at, chat_id, state):
+            state["sessions"].pop(user_id, None)
+        else:
+            tg("sendMessage", chat_id=chat_id, text="Черновик не найден.")
     elif session.get("mode") == "rewrite":
         instruction = text.strip()
         if not instruction:
@@ -1789,7 +1814,33 @@ def process_admin_callback(callback, state):
         threading.Thread(target=manual_search_worker, args=(callback_chat.get("id"), user_id), name="timnews-manual-search", daemon=True).start()
         return
     if action == "noop":
-        callback_answer(callback_id, "Уже обработано")
+        callback_answer(callback_id, "Действие отменено")
+        return
+    if action in ("scancel", "spublish", "schange"):
+        process_scheduled_callback(action, draft_id, callback_id, callback_chat.get("id"), state, user_id)
+        return
+    if action == "plan":
+        drafts = load_json(DRAFTS_FILE, [])
+        if not any(item.get("id") == draft_id for item in drafts):
+            callback_answer(callback_id, "Черновик не найден")
+            return
+        callback_answer(callback_id, "Выбери время")
+        tg("sendMessage", chat_id=callback_chat.get("id"), text="Когда опубликовать новость?",
+           reply_markup=json.dumps(schedule_keyboard(draft_id)))
+        return
+    if action == "custom":
+        state["sessions"][user_id] = {"mode": "schedule_custom", "draft_id": draft_id}
+        callback_answer(callback_id, "Жду дату и время")
+        tg("sendMessage", chat_id=callback_chat.get("id"),
+           text="Пришли дату и время по немецкому времени в формате ДД.ММ.ГГГГ ЧЧ:ММ. Например: 31.12.2026 18:30")
+        return
+    if action == "delay":
+        parts = callback.get("data", "").split(":")
+        preset = next((entry for entry in SCHEDULE_PRESETS if len(parts) == 3 and entry[2] == parts[1]), None)
+        if not preset or not schedule_draft(draft_id, time.time() + preset[1], callback_chat.get("id"), state):
+            callback_answer(callback_id, "Не удалось запланировать")
+            return
+        callback_answer(callback_id, "Запланировано")
         return
 
     drafts = load_json(DRAFTS_FILE, [])
