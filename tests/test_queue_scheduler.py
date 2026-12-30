@@ -256,6 +256,14 @@ class QueueSchedulerTests(unittest.TestCase):
             "callback-error", "Не удалось выполнить действие. Попробуй ещё раз."
         )
 
+    def test_render_text_replaces_smiling_face_with_thumbs_up_in_poll(self):
+        post = {"headline": "Test", "body": "❓ Нравится?\n😊 Да!\n😔 Нет\n😴 Всё равно"}
+        rendered = bot.render_text(post)
+        self.assertIn("👍 Да!", rendered)
+        self.assertNotIn("😊", rendered)
+        self.assertIn("😔 Нет", rendered)
+        self.assertIn("😴 Всё равно", rendered)
+
     def test_propose_news_menu_button_prompts_for_material(self):
         message = {
             "from": {"id": 123},
