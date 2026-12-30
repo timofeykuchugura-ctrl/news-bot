@@ -404,10 +404,14 @@ def similar_story_title(first, second):
         return False
 
     common = first_set & second_set
+    overlap = len(common) / min(len(first_set), len(second_set))
+    # Короткие названия уникальных игр/событий вроде «Draw a Lie»:
+    # два совпавших смысловых слова могут быть достаточны.
+    if len(common) >= 2 and overlap >= 0.80 and min(len(first_set), len(second_set)) <= 3:
+        return True
     if len(common) < 3:
         return False
 
-    overlap = len(common) / min(len(first_set), len(second_set))
     jaccard = len(common) / len(first_set | second_set)
     sequence = difflib.SequenceMatcher(
         None, " ".join(first_tokens), " ".join(second_tokens)
@@ -1308,7 +1312,7 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
     known_entries = list(state.get("story_texts", []))
     known_entries += [{"title": value} for value in state.get("titles", [])]
     known_entries += drafts + scheduled
-    existing_titles = list(state.get("titles", [])) + [
+    existing_titles = list(state.get("titles", [])) + list(state.get("headlines", [])) + [
         str(d.get("title") or "") for d in drafts if d.get("title")
     ]
     added = 0
