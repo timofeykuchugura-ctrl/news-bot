@@ -1248,6 +1248,17 @@ def queue_main(state, bot_state):
     due_normal = now >= next_publish
     due_urgent = bool(urgent_at and now >= urgent_at)
     drafts = load_json(DRAFTS_FILE, [])
+    # При первом запуске после обновления заменяем старые кнопки и добавляем
+    # метаданные к уже существующим сообщениям черновиков.
+    if not bot_state.get("draft_previews_migrated"):
+        for saved_draft in drafts:
+            if saved_draft.get("preview"):
+                try:
+                    update_draft_preview(saved_draft)
+                except Exception as error:
+                    print("Не удалось обновить старый предпросмотр:", error)
+        save_json(DRAFTS_FILE, drafts)
+        bot_state["draft_previews_migrated"] = True
 
     # Ищем новые материалы при каждом обычном или срочном слоте.
     # Если очередь пуста, повторяем поиск каждые 10 минут.
@@ -1421,7 +1432,9 @@ def update_draft_preview(draft):
         parse_mode="HTML",
         reply_markup=json.dumps(draft_keyboard(draft["id"])),
     )
-    return response.ok
+    if response.ok or "message is not modified" in response.text.lower():
+        return True
+    return send_draft_preview(preview.get("chat", OWNER_ID), draft)
 
 
 def make_proposal_draft(chat_id, user_id, session, bot_state):
@@ -1445,12 +1458,12 @@ def make_proposal_draft(chat_id, user_id, session, bot_state):
              "image": session.get("photo"), "game": "", "link": "",
              "source": "Предложение администратора", "title": raw[:300],
              "created": time.time(), "submitted_by": str(user_id)}
-    if send_draft_preview(chat_id, draft):
-        drafts = load_json(DRAFTS_FILE, [])
-        drafts.append(draft)
-        save_json(DRAFTS_FILE, drafts)
-        refresh_drafts_dashboard(bot_state, chat_id)
-        tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
+    send_draft_preview(chat_id, draft)
+    drafts = load_json(DRAFTS_FILE, [])
+    drafts.append(draft)
+    save_json(DRAFTS_FILE, drafts)
+    refresh_drafts_dashboard(bot_state, chat_id)
+    tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
 
 
 def manual_search_worker(chat_id, user_id):
@@ -1501,9 +1514,7 @@ def process_admin_message(message, state):
     elif text == "📰 Новости":
         tg("sendMessage", chat_id=chat_id, text="Раздел новостей TIMNEWS. Можно запустить поиск вручную.", reply_markup=json.dumps({"inline_keyboard": [[{"text": "🔄 Найти новости сейчас", "callback_data": "search_now"}]]}))
     elif text == "⚙️ Настройки":
-        settings = load_json(SETTINGS_FILE, {})
-        mode = "проверка перед публикацией" if settings.get("mode") == "review" else "автоматическая публикация"
-        send_admin_menu(chat_id, "Текущий режим: " + mode + ".")
+        send_admin_menu(chat_id, "Расписание: одна публикация примерно раз в час. Если найдена действительно срочная новость, дополнительная публикация — через 30 минут.")
     elif text == "🗂 Черновики":
         drafts = load_json(DRAFTS_FILE, [])
         refresh_drafts_dashboard(state, chat_id)
@@ -1591,7 +1602,7 @@ def process_admin_callback(callback, state):
         refresh_drafts_dashboard(state, callback_chat.get("id"))
         return
 
-    if action == "rw":
+    if action in ("rw", "ed"):
         state["sessions"][user_id] = {"mode": "rewrite", "draft_id": draft_id}
         callback_answer(callback_id, "Жду пожелание")
         tg("sendMessage", chat_id=callback_chat.get("id"),
