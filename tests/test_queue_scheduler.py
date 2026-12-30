@@ -65,6 +65,30 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertEqual(publish.call_args.args[0]["id"], "urgent-1")
         self.assertEqual(state["urgent_publish_at"], 0)
 
+    def test_urgent_followup_is_scheduled_thirty_minutes_later(self):
+        now = bot.time.time()
+        state = {
+            "schedule_version": 2, "draft_previews_migrated": True,
+            "next_publish_at": now - 1, "next_search_at": now + 3600,
+        }
+        urgent = dict(self.draft, id="urgent-1", urgent=True)
+        publish = self.run_queue(state, [self.draft, urgent])
+        publish.assert_called_once()
+        self.assertEqual(publish.call_args.args[0]["id"], "draft-1")
+        self.assertGreater(state["urgent_publish_at"], now + 1790)
+        self.assertLess(state["urgent_publish_at"], now + 1810)
+
+    def test_saved_hourly_schedule_is_not_reset(self):
+        now = bot.time.time()
+        scheduled_at = now + 1800
+        state = {
+            "schedule_version": 2, "draft_previews_migrated": True,
+            "next_publish_at": scheduled_at, "next_search_at": now + 3600,
+        }
+        publish = self.run_queue(state, [])
+        self.assertEqual(state["next_publish_at"], scheduled_at)
+        publish.assert_not_called()
+
     def test_empty_due_slot_retries_in_ten_minutes(self):
         now = bot.time.time()
         state = {
