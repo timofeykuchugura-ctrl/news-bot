@@ -597,7 +597,8 @@ def spread(items, limit):
                 result.append(source_items[index])
                 added = True
         if not added:
-            break        index += 1
+            break
+        index += 1
     return result
 
 
