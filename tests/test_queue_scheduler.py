@@ -79,7 +79,7 @@ class QueueSchedulerTests(unittest.TestCase):
     def test_published_link_is_rejected_as_duplicate(self):
         entry = dict(self.draft)
         state = {"links": [entry["link"]], "titles": [], "headlines": []}
-        with patch.object(bot, "load_json", return_value=[]), \
+        with patch.object(bot, "load_json", side_effect=lambda *args: []), \
              patch.object(bot, "save_json"), \
              patch.object(bot, "resolve_image", return_value=None), \
              patch.object(bot, "refresh_drafts_dashboard"):
