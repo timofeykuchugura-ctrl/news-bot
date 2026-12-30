@@ -420,7 +420,7 @@ def is_duplicate_story(title, known_titles):
 
 
 def story_content_tokens(value):
-    clean = re.sub(r"https?://\\S+", " ", strip_tags(str(value or "")))
+    clean = re.sub(r"https?://\S+", " ", strip_tags(str(value or "")))
     return set(story_tokens(clean))
 
 
