@@ -194,6 +194,50 @@ class QueueSchedulerTests(unittest.TestCase):
 
 
 
+    def run_draft_callback(self, action, drafts):
+        callback = {
+            "id": "callback-1",
+            "from": {"id": 123},
+            "message": {"chat": {"id": 123, "type": "private"}},
+            "data": f"{action}:draft-1",
+        }
+        state = {"sessions": {}}
+        with patch.object(bot, "is_owner", return_value=True), \\
+             patch.object(bot, "callback_answer") as answer, \\
+             patch.object(bot, "load_json", return_value=list(drafts)), \\
+             patch.object(bot, "save_json") as save, \\
+             patch.object(bot, "refresh_drafts_dashboard") as refresh:
+            bot.process_admin_callback(callback, state)
+        return answer, save, refresh
+
+    def test_move_up_at_first_position_explains_no_change(self):
+        answer, save, refresh = self.run_draft_callback(
+            "up", [{"id": "draft-1", "headline": "First"}]
+        )
+        answer.assert_called_once_with("callback-1", "Новость уже первая")
+        save.assert_not_called()
+        refresh.assert_not_called()
+
+    def test_move_down_at_last_position_explains_no_change(self):
+        answer, save, refresh = self.run_draft_callback(
+            "down", [{"id": "draft-1", "headline": "Last"}]
+        )
+        answer.assert_called_once_with("callback-1", "Новость уже последняя")
+        save.assert_not_called()
+        refresh.assert_not_called()
+
+    def test_successful_move_has_specific_feedback_and_saves_queue(self):
+        drafts = [
+            {"id": "other", "headline": "First"},
+            {"id": "draft-1", "headline": "Second"},
+        ]
+        answer, save, refresh = self.run_draft_callback("up", drafts)
+        answer.assert_called_once_with("callback-1", "Порядок очереди обновлён")
+        save.assert_called_once()
+        self.assertEqual(save.call_args.args[1][0]["id"], "draft-1")
+        refresh.assert_called_once()
+
+
 class ScheduledPublicationTests(unittest.TestCase):
     def test_custom_time_parser_accepts_future_local_datetime(self):
         future = (bot.datetime.now(bot.LOCAL_TZ) + bot.timedelta(days=2)).strftime("%d.%m.%Y %H:%M")
