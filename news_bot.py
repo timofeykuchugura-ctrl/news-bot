@@ -1194,7 +1194,7 @@ def refresh_drafts_dashboard(bot_state, chat_id=None):
         }
 
 
-def queue_add_entries(entries, state, bot_state, notify=True):
+def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
     """Добавляет найденные новости в постоянную очередь черновиков."""
     drafts = load_json(DRAFTS_FILE, [])
     existing_links = {str(d.get("link") or "") for d in drafts if d.get("link")}
@@ -1217,8 +1217,9 @@ def queue_add_entries(entries, state, bot_state, notify=True):
             "created": time.time(),
             "urgent": bool(entry.get("urgent")),
         }
-        if notify and OWNER_ID:
-            send_draft_preview(OWNER_ID, draft)
+        target_chat = chat_id or OWNER_ID
+        if notify and target_chat:
+            send_draft_preview(target_chat, draft)
         drafts.append(draft)
         if link:
             existing_links.add(link)
@@ -1423,7 +1424,7 @@ def update_draft_preview(draft):
     return response.ok
 
 
-def make_proposal_draft(chat_id, user_id, session):
+def make_proposal_draft(chat_id, user_id, session, bot_state):
     raw = "\n".join(session.get("texts", [])).strip()
     if not raw:
         tg("sendMessage", chat_id=chat_id, text="Сначала пришли текст или ссылку на новость.")
@@ -1448,9 +1449,7 @@ def make_proposal_draft(chat_id, user_id, session):
         drafts = load_json(DRAFTS_FILE, [])
         drafts.append(draft)
         save_json(DRAFTS_FILE, drafts)
-        bot_state = bot_state_load()
         refresh_drafts_dashboard(bot_state, chat_id)
-        bot_state_save(bot_state)
         tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
 
 
@@ -1465,7 +1464,7 @@ def manual_search_worker(chat_id, user_id):
             state_data = load_state()
             bot_state = bot_state_load()
             entries = make_entries(state_data)
-            added = queue_add_entries(entries, state_data, bot_state, notify=True)
+            added = queue_add_entries(entries, state_data, bot_state, notify=True, chat_id=chat_id)
             bot_state_save(bot_state)
             tg("sendMessage", chat_id=chat_id, text=f"Готово! В очередь добавлено новостей: {added}.")
     except Exception as error:
@@ -1543,7 +1542,7 @@ def process_admin_message(message, state):
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "✅ готово", "/done"):
             state["sessions"].pop(user_id, None)
-            make_proposal_draft(chat_id, user_id, session)
+            make_proposal_draft(chat_id, user_id, session, state)
             send_admin_menu(chat_id, "Панель управления.")
             return
         photos = message.get("photo") or []
@@ -1661,9 +1660,12 @@ def service_main():
             if not payload.get("ok"):
                 raise RuntimeError("Telegram getUpdates error")
             for update in payload.get("result", []):
-                state["offset"] = update["update_id"] + 1
                 try:
                     with DATA_LOCK:
+                        # Перечитываем состояние перед каждым обновлением, чтобы не
+                        # перезаписать расписание, которое параллельно сохранил планировщик.
+                        state = bot_state_load()
+                        state["offset"] = update["update_id"] + 1
                         if "message" in update:
                             process_admin_message(update["message"], state)
                         elif "callback_query" in update:
@@ -1671,6 +1673,8 @@ def service_main():
                         bot_state_save(state)
                 except Exception as error:
                     print("Update handling error:", error)
+                    state = bot_state_load()
+                    state["offset"] = update["update_id"] + 1
                     bot_state_save(state)
         except KeyboardInterrupt:
             break
