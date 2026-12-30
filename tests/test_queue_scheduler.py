@@ -76,6 +76,30 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertLess(state["next_publish_at"], now + 610)
         publish.assert_not_called()
 
+    def test_published_link_is_rejected_as_duplicate(self):
+        entry = dict(self.draft)
+        state = {"links": [entry["link"]], "titles": [], "headlines": []}
+        with patch.object(bot, "load_json", return_value=[]), \
+             patch.object(bot, "save_json"), \
+             patch.object(bot, "resolve_image", return_value=None), \
+             patch.object(bot, "refresh_drafts_dashboard"):
+            added = bot.queue_add_entries([entry], state, {}, notify=False)
+        self.assertEqual(added, 0)
+
+    def test_deleted_draft_can_be_suggested_again(self):
+        entry = dict(self.draft)
+        state = {"links": [], "titles": [], "headlines": []}
+        with patch.object(bot, "load_json", return_value=[]), \
+             patch.object(bot, "save_json"), \
+             patch.object(bot, "resolve_image", return_value=None), \
+             patch.object(bot, "refresh_drafts_dashboard"):
+            first = bot.queue_add_entries([entry], state, {}, notify=False)
+            # Deleted drafts are absent from drafts.json and are not written
+            # into published history, so a later search may suggest them again.
+            second = bot.queue_add_entries([entry], state, {}, notify=False)
+        self.assertEqual(first, 1)
+        self.assertEqual(second, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
