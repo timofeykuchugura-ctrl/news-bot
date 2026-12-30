@@ -1192,7 +1192,7 @@ def tg(method, **kwargs):
     response = requests.post(
         f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/{method}",
         data=kwargs,
-        timeout=(3.05, 12),
+        timeout=(3.05, 8),
     )
     if not response.ok and "message is not modified" not in response.text.lower():
         print(f"Telegram error ({method}): {response.text}")
@@ -1874,7 +1874,8 @@ def drafts_queue_worker(chat_id):
                 tg("sendMessage", chat_id=chat_id,
                    text=f"⚠️ Не удалось показать карточку черновика: {draft.get('headline', 'Без заголовка')}")
         save_json(DRAFTS_FILE, drafts)
-        bot_state_save(bot_state)
+        # Do not save this worker's stale bot_state snapshot: the polling loop
+        # may already have advanced the Telegram update offset.
     except Exception as error:
         print("Draft queue display error:", error)
         tg("sendMessage", chat_id=chat_id,
@@ -1888,6 +1889,13 @@ def scheduled_list_worker(chat_id):
         print("Scheduled list display error:", error)
         tg("sendMessage", chat_id=chat_id,
            text="Не удалось загрузить запланированные публикации. Попробуй ещё раз.")
+
+
+def dashboard_refresh_worker(chat_id):
+    try:
+        refresh_drafts_dashboard(bot_state_load(), chat_id)
+    except Exception as error:
+        print("Dashboard refresh error:", error)
 
 
 def publish_callback_worker(callback, state):
@@ -1944,7 +1952,10 @@ def process_admin_message(message, state):
     if text.startswith("/start") or text == "/menu":
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id)
-        refresh_drafts_dashboard(state, chat_id)
+        threading.Thread(
+            target=dashboard_refresh_worker, args=(chat_id,),
+            name="timnews-dashboard-refresh", daemon=True,
+        ).start()
     elif text in ("Отмена", "/cancel"):
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id, "Действие отменено.")
