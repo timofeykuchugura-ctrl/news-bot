@@ -1888,9 +1888,13 @@ def process_admin_message(message, state):
         if not drafts:
             tg("sendMessage", chat_id=chat_id, text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
         refresh_drafts_dashboard(state, chat_id, force_new=True)
+        # Re-send every draft as a full interactive card whenever the admin
+        # opens the queue. The stored preview may point to an old message that
+        # is no longer visible in the current chat history.
         for draft in drafts:
-            if not draft.get("preview"):
-                send_draft_preview(chat_id, draft)
+            if not send_draft_preview(chat_id, draft):
+                tg("sendMessage", chat_id=chat_id,
+                   text=f"⚠️ Не удалось показать карточку черновика: {draft.get('headline', 'Без заголовка')}")
         save_json(DRAFTS_FILE, drafts)
     elif text == "🕒 Запланировано":
         show_scheduled_posts(chat_id)
