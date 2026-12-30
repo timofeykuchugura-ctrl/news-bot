@@ -379,6 +379,13 @@ def similar_story_title(first, second):
 
     first_entities = story_entities(first)
     second_entities = story_entities(second)
+    # Название конкретной игры/события может быть окружено разными словами
+    # или написано на разных языках. Это надёжный ключ для Draw a Lie.
+    first_tokens_early = set(story_tokens(first))
+    second_tokens_early = set(story_tokens(second))
+    shared_early = first_tokens_early & second_tokens_early
+    if {"draw", "lie"}.issubset(shared_early) and "roblox" in shared_early:
+        return True
     if first_entities and second_entities and first_entities.isdisjoint(second_entities):
         return False
     first_legal_event = story_legal_event(first)
