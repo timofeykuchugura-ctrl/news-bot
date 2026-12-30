@@ -202,11 +202,13 @@ class QueueSchedulerTests(unittest.TestCase):
             "data": f"{action}:draft-1",
         }
         state = {"sessions": {}}
-        with patch.object(bot, "is_owner", return_value=True), \\
-             patch.object(bot, "callback_answer") as answer, \\
-             patch.object(bot, "load_json", return_value=list(drafts)), \\
-             patch.object(bot, "save_json") as save, \\
-             patch.object(bot, "refresh_drafts_dashboard") as refresh:
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "callback_answer") as answer,
+            patch.object(bot, "load_json", return_value=list(drafts)),
+            patch.object(bot, "save_json") as save,
+            patch.object(bot, "refresh_drafts_dashboard") as refresh,
+        ):
             bot.process_admin_callback(callback, state)
         return answer, save, refresh
 
