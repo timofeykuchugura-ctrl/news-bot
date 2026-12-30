@@ -1407,6 +1407,141 @@ def queue_main(state, bot_state):
 # ========================= ОЧЕРЕДЬ ЧЕРНОВИКОВ =========================
 
 
+
+# ========================= ЗАПЛАНИРОВАННЫЕ ПУБЛИКАЦИИ =========================
+SCHEDULED_FILE = data_path("scheduled_posts.json")
+LOCAL_TZ = ZoneInfo("Europe/Berlin")
+SCHEDULE_PRESETS = [
+    ("Через 1 минуту", 60, "1m"), ("Через 30 минут", 1800, "30m"),
+    ("Через 1 час", 3600, "1h"), ("Через 2 часа", 7200, "2h"),
+    ("Через 5 часов", 18000, "5h"), ("Через 10 часов", 36000, "10h"),
+]
+
+
+def load_scheduled():
+    items = load_json(SCHEDULED_FILE, [])
+    return items if isinstance(items, list) else []
+
+
+def schedule_keyboard(draft_id):
+    rows = [[{"text": label, "callback_data": f"delay:{code}:{draft_id}"}]
+            for label, _seconds, code in SCHEDULE_PRESETS]
+    rows.append([{"text": "📅 Выбрать дату и время", "callback_data": f"custom:{draft_id}"}])
+    rows.append([{"text": "Отмена", "callback_data": "noop"}])
+    return {"inline_keyboard": rows}
+
+
+def schedule_draft(draft_id, publish_at, chat_id, state):
+    drafts = load_json(DRAFTS_FILE, [])
+    index = next((i for i, item in enumerate(drafts) if item.get("id") == draft_id), None)
+    if index is None:
+        return False
+    draft = dict(drafts.pop(index))
+    draft["scheduled_at"] = float(publish_at)
+    draft["scheduled_chat"] = chat_id
+    scheduled = [item for item in load_scheduled() if item.get("id") != draft_id]
+    scheduled.append(draft)
+    save_json(SCHEDULED_FILE, sorted(scheduled, key=lambda item: float(item.get("scheduled_at") or 0)))
+    save_json(DRAFTS_FILE, drafts)
+    mark_preview(draft, "🕒 Запланировано")
+    refresh_drafts_dashboard(state, chat_id)
+    local_time = datetime.fromtimestamp(publish_at, LOCAL_TZ).strftime("%d.%m.%Y в %H:%M")
+    tg("sendMessage", chat_id=chat_id, text=f"🕒 Публикация запланирована на {local_time}.")
+    return True
+
+
+def show_scheduled_posts(chat_id):
+    scheduled = sorted(load_scheduled(), key=lambda item: float(item.get("scheduled_at") or 0))
+    if not scheduled:
+        tg("sendMessage", chat_id=chat_id, text="🕒 Запланированных публикаций пока нет.")
+        return
+    tg("sendMessage", chat_id=chat_id, text=f"🕒 Запланировано публикаций: {len(scheduled)}")
+    for item in scheduled:
+        when = datetime.fromtimestamp(float(item.get("scheduled_at") or 0), LOCAL_TZ).strftime("%d.%m.%Y в %H:%M")
+        headline = html.escape(str(item.get("headline") or "Без заголовка"))
+        keyboard = {"inline_keyboard": [
+            [{"text": "✅ Опубликовать сейчас", "callback_data": f"spublish:{item['id']}"}],
+            [{"text": "🕓 Изменить время", "callback_data": f"schange:{item['id']}"},
+             {"text": "❌ Отменить", "callback_data": f"scancel:{item['id']}"}],
+        ]}
+        tg("sendMessage", chat_id=chat_id, text=f"<b>{headline}</b>\n🗓 {when}",
+           parse_mode="HTML", reply_markup=json.dumps(keyboard))
+
+
+def parse_local_schedule(value):
+    try:
+        local_dt = datetime.strptime(value.strip(), "%d.%m.%Y %H:%M").replace(tzinfo=LOCAL_TZ)
+    except ValueError:
+        return None
+    timestamp = local_dt.timestamp()
+    return timestamp if timestamp > time.time() + 30 else None
+
+
+def record_published(draft):
+    state_data = load_state()
+    if draft.get("link"):
+        state_data["links"].append(draft["link"])
+    if draft.get("title"):
+        state_data["titles"].append(norm(draft["title"]))
+    state_data["headlines"].append(str(draft.get("headline") or ""))
+    save_state(state_data)
+
+
+def process_due_scheduled():
+    scheduled = load_scheduled()
+    if not scheduled:
+        return
+    now = time.time()
+    changed = False
+    for item in list(scheduled):
+        if float(item.get("scheduled_at") or 0) > now:
+            continue
+        if publish(item, item):
+            mark_preview(item, "✅ Опубликовано по расписанию")
+            record_published(item)
+            scheduled.remove(item)
+            changed = True
+            print("Опубликовано по расписанию:", item.get("headline"))
+        else:
+            item["scheduled_at"] = now + 60
+            changed = True
+            print("Ошибка запланированной публикации; повтор через минуту.")
+    if changed:
+        save_json(SCHEDULED_FILE, sorted(scheduled, key=lambda item: float(item.get("scheduled_at") or 0)))
+
+
+def process_scheduled_callback(action, draft_id, callback_id, chat_id, state, user_id):
+    scheduled = load_scheduled()
+    item = next((entry for entry in scheduled if entry.get("id") == draft_id), None)
+    if not item:
+        callback_answer(callback_id, "Запланированная публикация не найдена")
+        return
+    if action == "scancel":
+        scheduled.remove(item)
+        save_json(SCHEDULED_FILE, scheduled)
+        mark_preview(item, "↩️ Возвращено в черновики")
+        drafts = load_json(DRAFTS_FILE, [])
+        drafts.append({key: value for key, value in item.items()
+                       if key not in ("scheduled_at", "scheduled_chat")})
+        save_json(DRAFTS_FILE, drafts)
+        callback_answer(callback_id, "Возвращено в черновики")
+        refresh_drafts_dashboard(state, chat_id)
+    elif action == "spublish":
+        if publish(item, item):
+            mark_preview(item, "✅ Опубликовано вручную")
+            record_published(item)
+            scheduled.remove(item)
+            save_json(SCHEDULED_FILE, scheduled)
+            callback_answer(callback_id, "Опубликовано!")
+        else:
+            callback_answer(callback_id, "Ошибка публикации")
+    elif action == "schange":
+        state["sessions"][user_id] = {"mode": "schedule_custom", "draft_id": draft_id, "scheduled": True}
+        callback_answer(callback_id, "Жду дату и время")
+        tg("sendMessage", chat_id=chat_id,
+           text="Пришли новую дату и время по немецкому времени в формате ДД.ММ.ГГГГ ЧЧ:ММ. Например: 31.12.2026 18:30")
+
+
 def draft_keyboard(draft_id):
     return {
         "inline_keyboard": [
@@ -1415,6 +1550,7 @@ def draft_keyboard(draft_id):
                 {"text": "❌ Удалить", "callback_data": f"no:{draft_id}"},
             ],
             [{"text": "🔄 Перефразировать", "callback_data": f"rw:{draft_id}"}],
+            [{"text": "🕒 Запланировать", "callback_data": f"plan:{draft_id}"}],
             [
                 {"text": "⬆️ В начало", "callback_data": f"top:{draft_id}"},
                 {"text": "⬆️ Выше", "callback_data": f"up:{draft_id}"},
@@ -1449,6 +1585,7 @@ def admin_menu():
     return {"keyboard": [
         [{"text": "📰 Новости"}, {"text": "➕ Предложить новость"}],
         [{"text": "⚙️ Настройки"}, {"text": "🗂 Черновики"}],
+        [{"text": "🕒 Запланировано"}],
     ], "resize_keyboard": True}
 
 
