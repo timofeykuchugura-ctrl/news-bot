@@ -597,8 +597,7 @@ def spread(items, limit):
                 result.append(source_items[index])
                 added = True
         if not added:
-            break
-        index += 1
+            break        index += 1
     return result
 
 
@@ -1197,7 +1196,6 @@ def tg(method, **kwargs):
         print(f"Telegram error ({method}): {response.text}")
     return response
 
-
 def render_text(post, include_meta=False):
     headline = html.escape(str(post["headline"]).strip())
     body = html.escape(str(post["body"]).strip())
@@ -1334,7 +1332,7 @@ def refresh_drafts_dashboard(bot_state, chat_id=None):
         if len(drafts) > 20:
             lines.append(f"...и ещё {len(drafts) - 20}")
     else:
-        lines.append("Очередь пока пуста.")
+        lines.append("📭 Черновик пустой — новых новостей пока нет.")
     message_text = "\n".join(lines)
     dashboard = bot_state.get("drafts_dashboard") or {}
     if dashboard.get("chat_id") == target and dashboard.get("message_id"):
@@ -1741,7 +1739,17 @@ def send_admin_menu(chat_id, text="Пульт TIMNEWS готов."):
     tg("sendMessage", chat_id=chat_id, text=text, reply_markup=json.dumps(admin_menu()))
 
 
+_ANSWERED_CALLBACK_IDS = set()
+
+
 def callback_answer(callback_id, text):
+    """Отвечает Telegram на callback сразу и не пытается ответить повторно."""
+    if not callback_id or callback_id in _ANSWERED_CALLBACK_IDS:
+        return
+    _ANSWERED_CALLBACK_IDS.add(callback_id)
+    if len(_ANSWERED_CALLBACK_IDS) > 2000:
+        _ANSWERED_CALLBACK_IDS.clear()
+        _ANSWERED_CALLBACK_IDS.add(callback_id)
     tg("answerCallbackQuery", callback_query_id=callback_id, text=text)
 
 
@@ -1792,13 +1800,13 @@ def make_proposal_draft(chat_id, user_id, session, bot_state):
              "image": session.get("photo"), "game": "", "link": "",
              "source": "Предложение администратора", "title": raw[:300],
              "created": time.time(), "submitted_by": str(user_id)}
-    send_draft_preview(chat_id, draft)
     drafts = load_json(DRAFTS_FILE, [])
     drafts.append(draft)
     save_json(DRAFTS_FILE, drafts)
+    send_draft_preview(chat_id, draft)
+    save_json(DRAFTS_FILE, drafts)
     refresh_drafts_dashboard(bot_state, chat_id)
-    tg("sendMessage", chat_id=chat_id, text="Черновик готов и добавлен в очередь.")
-
+    tg("sendMessage", chat_id=chat_id, text="✅ Черновик готов и добавлен в очередь.")
 
 def manual_search_worker(chat_id, user_id):
     """Ручной поиск добавляет результаты в общую очередь, не публикуя их сразу."""
@@ -1807,13 +1815,17 @@ def manual_search_worker(chat_id, user_id):
         return
     try:
         tg("sendMessage", chat_id=chat_id, text="🔎 Ищу свежие новости Roblox. Это может занять несколько минут.")
-        with DATA_LOCK:
-            state_data = load_state()
-            bot_state = bot_state_load()
-            entries = make_entries(state_data)
-            added = queue_add_entries(entries, state_data, bot_state, notify=True, chat_id=chat_id)
-            bot_state_save(bot_state)
-            tg("sendMessage", chat_id=chat_id, text=f"Готово! В очередь добавлено новостей: {added}.")
+        # Не держим общий файловый lock во время сетевого поиска и Gemini:
+        # иначе меню и кнопки администратора зависают на несколько минут.
+        state_data = load_state()
+        bot_state = bot_state_load()
+        entries = make_entries(state_data)
+        added = queue_add_entries(entries, state_data, bot_state, notify=True, chat_id=chat_id)
+        bot_state_save(bot_state)
+        if added:
+            tg("sendMessage", chat_id=chat_id, text=f"✅ Поиск завершён. В черновики добавлено новостей: {added}.")
+        else:
+            tg("sendMessage", chat_id=chat_id, text="📭 Поиск завершён. Подходящих новых новостей нет — черновик пустой.")
     except Exception as error:
         print("Manual search error:", error)
         tg("sendMessage", chat_id=chat_id, text="Во время ручного поиска произошла ошибка. Посмотри журнал FadeHost.")
@@ -1851,6 +1863,8 @@ def process_admin_message(message, state):
         send_admin_menu(chat_id, "Расписание: одна публикация примерно раз в час. Если найдена действительно срочная новость, дополнительная публикация — через 30 минут.")
     elif text == "🗂 Черновики":
         drafts = load_json(DRAFTS_FILE, [])
+        if not drafts:
+            tg("sendMessage", chat_id=chat_id, text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
         refresh_drafts_dashboard(state, chat_id)
         for draft in drafts:
             if not draft.get("preview"):
@@ -1911,7 +1925,13 @@ def process_admin_message(message, state):
             tg("sendMessage", chat_id=chat_id, text="Не удалось перефразировать новость. Попробуй ещё раз позже.")
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "✅ готово", "/done"):
+            if not session.get("texts") and not session.get("photo"):
+                tg("sendMessage", chat_id=chat_id,
+                   text="Сначала пришли текст новости, ссылку или фото. Предложение пока не отправлено.")
+                return
             state["sessions"].pop(user_id, None)
+            tg("sendMessage", chat_id=chat_id,
+               text="⏳ Принято! Обрабатываю предложение, проверяю материал и готовлю черновик. Это может занять немного времени.")
             make_proposal_draft(chat_id, user_id, session, state)
             send_admin_menu(chat_id, "Панель управления.")
             return
@@ -1933,6 +1953,8 @@ def process_admin_callback(callback, state):
     if not is_owner(user_id) or callback_chat.get("type") != "private":
         callback_answer(callback_id, "Нет доступа")
         return
+    # Сразу убираем индикатор загрузки Telegram, до любых сетевых операций.
+    callback_answer(callback_id, "Принято, обрабатываю…")
     action, _, draft_id = callback.get("data", "").partition(":")
     if action == "search_now":
         callback_answer(callback_id, "Запускаю поиск новостей")
@@ -2028,11 +2050,12 @@ def scheduled_news_loop():
     """Проверяет сохранённое расписание; рестарт не сбрасывает очередь и время."""
     while True:
         try:
-            with DATA_LOCK:
-                state_data = load_state()
-                bot_state = bot_state_load()
-                queue_main(state_data, bot_state)
-                bot_state_save(bot_state)
+            # queue_main performs network requests and Gemini calls; never hold
+            # DATA_LOCK here, or the admin polling loop cannot process buttons.
+            state_data = load_state()
+            bot_state = bot_state_load()
+            queue_main(state_data, bot_state)
+            bot_state_save(bot_state)
         except BaseException as error:
             print("News cycle error:", error)
         time.sleep(30)
@@ -2063,16 +2086,15 @@ def service_main():
                 raise RuntimeError("Telegram getUpdates error")
             for update in payload.get("result", []):
                 try:
-                    with DATA_LOCK:
-                        # Перечитываем состояние перед каждым обновлением, чтобы не
-                        # перезаписать расписание, которое параллельно сохранил планировщик.
-                        state = bot_state_load()
-                        state["offset"] = update["update_id"] + 1
-                        if "message" in update:
-                            process_admin_message(update["message"], state)
-                        elif "callback_query" in update:
-                            process_admin_callback(update["callback_query"], state)
-                        bot_state_save(state)
+                    # Не держим DATA_LOCK во время обработки сообщения:
+                    # предложение/перефразирование может ждать Gemini до 90 секунд.
+                    state = bot_state_load()
+                    state["offset"] = update["update_id"] + 1
+                    if "message" in update:
+                        process_admin_message(update["message"], state)
+                    elif "callback_query" in update:
+                        process_admin_callback(update["callback_query"], state)
+                    bot_state_save(state)
                 except Exception as error:
                     print("Update handling error:", error)
                     state = bot_state_load()
