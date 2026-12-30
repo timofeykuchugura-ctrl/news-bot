@@ -1925,9 +1925,9 @@ def process_admin_message(message, state):
             tg("sendMessage", chat_id=chat_id, text="Не удалось перефразировать новость. Попробуй ещё раз позже.")
     elif session.get("mode") == "proposal":
         if text.lower() in ("готово", "✅ готово", "/done"):
-            if not session.get("texts") and not session.get("photo"):
+            if not session.get("texts"):
                 tg("sendMessage", chat_id=chat_id,
-                   text="Сначала пришли текст новости, ссылку или фото. Предложение пока не отправлено.")
+                   text="Сначала пришли текст новости или ссылку. Фото можно добавить вместе с текстом. Предложение пока не отправлено.")
                 return
             state["sessions"].pop(user_id, None)
             tg("sendMessage", chat_id=chat_id,
