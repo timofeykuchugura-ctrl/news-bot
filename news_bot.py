@@ -135,6 +135,7 @@ GOOGLE_GENERIC_QUERIES = [
 ]
 # Если у новости нет картинки, берём иконку игры с Roblox.
 UNIVERSE_IDS = {}
+GAME_IMAGE_CACHE = {}
 # Большие игровые сайты. Из них берутся только новости, где названа популярная игра Roblox.
 GENERAL_FEEDS = {
     "GameRant": "https://gamerant.com/feed/",
@@ -588,10 +589,60 @@ def find_popular_game(title, summary, popular):
 
 
 def game_icon(game):
-    """Официальная иконка игры с Roblox (если известен её universeId)."""
-    universe = UNIVERSE_IDS.get(game or "")
-    if not universe:
+    """Официальный скриншот или иконка игры из Roblox."""
+    key = norm(game or "")
+    if not key:
         return None
+    if key in GAME_IMAGE_CACHE:
+        return GAME_IMAGE_CACHE[key]
+
+    universe = UNIVERSE_IDS.get(key)
+    if not universe:
+        try:
+            response = requests.get(
+                "https://games.roblox.com/v1/games/list",
+                params={"model.keyword": game, "model.maxRows": 10, "model.startRows": 0},
+                headers=UA,
+                timeout=15,
+            )
+            response.raise_for_status()
+            for candidate in response.json().get("games", []):
+                if norm(candidate.get("name", "")) == key and candidate.get("universeId"):
+                    universe = str(candidate["universeId"])
+                    UNIVERSE_IDS[key] = universe
+                    break
+        except (requests.RequestException, ValueError, TypeError, AttributeError):
+            universe = None
+
+    if not universe:
+        GAME_IMAGE_CACHE[key] = None
+        return None
+
+    # Сначала берём официальный скриншот/превью самой игры.
+    try:
+        response = requests.get(
+            "https://thumbnails.roblox.com/v1/games/multiget/thumbnails",
+            params={
+                "universeIds": universe,
+                "countPerGame": 4,
+                "size": "768x432",
+                "format": "Png",
+                "isCircular": "false",
+            },
+            headers=UA,
+            timeout=15,
+        )
+        response.raise_for_status()
+        for game_data in response.json().get("data", []):
+            for thumbnail in game_data.get("thumbnails", []):
+                url = thumbnail.get("imageUrl")
+                if good_image(url):
+                    GAME_IMAGE_CACHE[key] = url
+                    return url
+    except (requests.RequestException, ValueError, TypeError, AttributeError):
+        pass
+
+    # Если скриншот недоступен, используем официальную иконку Roblox.
     try:
         response = requests.get(
             "https://thumbnails.roblox.com/v1/games/icons",
@@ -608,8 +659,11 @@ def game_icon(game):
         response.raise_for_status()
         data = response.json().get("data") or []
         url = data[0].get("imageUrl") if data else None
-        return url if url and url.startswith("http") else None
+        result = url if good_image(url) else None
+        GAME_IMAGE_CACHE[key] = result
+        return result
     except (requests.RequestException, ValueError, KeyError, IndexError, AttributeError):
+        GAME_IMAGE_CACHE[key] = None
         return None
 
 
