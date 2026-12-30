@@ -302,6 +302,7 @@ def load_state():
     state.setdefault("links", [])
     state.setdefault("titles", [])
     state.setdefault("headlines", [])
+    state.setdefault("story_texts", [])
     state.setdefault("queue", [])
     state.setdefault("built_at", 0)
     if state.get("filter_version") != FILTER_VERSION:
@@ -314,7 +315,8 @@ def load_state():
 def save_state(state):
     state["links"] = state["links"][-600:]
     state["titles"] = state["titles"][-600:]
-    state["headlines"] = state["headlines"][-40:]
+    state["headlines"] = state["headlines"][-600:]
+    state["story_texts"] = state.get("story_texts", [])[-600:]
     state["filter_version"] = FILTER_VERSION
     save_json(STATE_FILE, state)
 
@@ -415,6 +417,45 @@ def similar_story_title(first, second):
 
 def is_duplicate_story(title, known_titles):
     return any(similar_story_title(title, known) for known in known_titles)
+
+
+def story_content_tokens(value):
+    clean = re.sub(r"https?://\\S+", " ", strip_tags(str(value or "")))
+    return set(story_tokens(clean))
+
+
+def similar_story_content(first, second):
+    """Ищет повтор события по тексту, даже если заголовки/ссылки отличаются."""
+    a, b = story_content_tokens(first), story_content_tokens(second)
+    if len(a) < 5 or len(b) < 5:
+        return False
+    common = a & b
+    if len(common) < 4:
+        return False
+    overlap = len(common) / min(len(a), len(b))
+    jaccard = len(common) / len(a | b)
+    return overlap >= 0.62 or (len(common) >= 5 and jaccard >= 0.34)
+
+
+def is_duplicate_entry(entry, known_entries):
+    title = str(entry.get("title") or "")
+    content = " ".join(str(entry.get(key) or "") for key in ("summary", "story_text", "body"))
+    for known in known_entries:
+        if isinstance(known, str):
+            if title and similar_story_title(title, known):
+                return True
+            continue
+        known_title = str(known.get("title") or known.get("headline") or "")
+        if title and known_title and similar_story_title(title, known_title):
+            return True
+        known_content = " ".join(str(known.get(key) or "") for key in ("story_text", "summary", "body"))
+        if content and known_content and similar_story_content(content, known_content):
+            return True
+        if title and known_content and similar_story_content(title, known_content):
+            return True
+        if known_title and content and similar_story_content(known_title, content):
+            return True
+    return False
 
 
 def strip_tags(value):
@@ -1262,6 +1303,10 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
         str(value) for value in (state.get("links", []) +
         [d.get("link") for d in drafts]) if value
     }
+    scheduled = load_scheduled()
+    known_entries = list(state.get("story_texts", []))
+    known_entries += [{"title": value} for value in state.get("titles", [])]
+    known_entries += drafts + scheduled
     existing_titles = list(state.get("titles", [])) + [
         str(d.get("title") or "") for d in drafts if d.get("title")
     ]
@@ -1269,10 +1314,14 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
     for entry in entries:
         link = str(entry.get("link") or "")
         title = str(entry.get("title") or "")
-        if (link and link in existing_links) or (title and is_duplicate_story(title, existing_titles)):
+        if ((link and link in existing_links)
+                or (title and is_duplicate_story(title, existing_titles))
+                or is_duplicate_entry(entry, known_entries)):
+            print(f"[duplicate] Пропущен повтор новости: {title[:120]}")
             continue
         draft = {
             "id": "d" + uuid.uuid4().hex[:10],
+            "headline_emoji": entry.get("headline_emoji") or "📰",
             "headline": entry["headline"],
             "body": entry["body"],
             "image": resolve_image(entry),
@@ -1280,6 +1329,7 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
             "link": link,
             "source": entry.get("source", ""),
             "title": title,
+            "story_text": str(entry.get("summary") or entry.get("story_text") or "")[:5000],
             "created": time.time(),
             "urgent": bool(entry.get("urgent")),
         }
@@ -1291,6 +1341,7 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
             existing_links.add(link)
         if title:
             existing_titles.append(title)
+        known_entries.append(draft)
         added += 1
     save_json(DRAFTS_FILE, drafts)
     if added:
@@ -1389,6 +1440,11 @@ def queue_main(state, bot_state):
     if draft.get("title"):
         state["titles"].append(norm(draft["title"]))
     state["headlines"].append(str(draft.get("headline", "")).strip())
+    state.setdefault("story_texts", []).append({
+        "title": draft.get("title", ""),
+        "headline": draft.get("headline", ""),
+        "story_text": draft.get("story_text") or draft.get("body", ""),
+    })
     save_state(state)
 
     if due_normal:
@@ -1488,6 +1544,11 @@ def record_published(draft, state_data=None):
     if draft.get("title"):
         state_data["titles"].append(norm(draft["title"]))
     state_data["headlines"].append(str(draft.get("headline") or ""))
+    state_data.setdefault("story_texts", []).append({
+        "title": draft.get("title", ""),
+        "headline": draft.get("headline", ""),
+        "story_text": draft.get("story_text") or draft.get("body", ""),
+    })
     save_state(state_data)
 
 
@@ -1886,6 +1947,11 @@ def process_admin_callback(callback, state):
             if draft.get("title"):
                 state_data["titles"].append(norm(draft["title"]))
             state_data["headlines"].append(draft.get("headline", ""))
+            state_data.setdefault("story_texts", []).append({
+                "title": draft.get("title", ""),
+                "headline": draft.get("headline", ""),
+                "story_text": draft.get("story_text") or draft.get("body", ""),
+            })
             save_state(state_data)
             save_json(DRAFTS_FILE, [item for item in drafts if item.get("id") != draft_id])
             callback_answer(callback_id, "Опубликовано!")
