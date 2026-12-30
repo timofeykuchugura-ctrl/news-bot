@@ -138,6 +138,16 @@ class QueueSchedulerTests(unittest.TestCase):
             with open(os.path.join(directory, backups[0]), encoding="utf-8") as file:
                 self.assertEqual(file.read(), '{"broken": ')
 
+    def test_json_with_wrong_top_level_type_is_backed_up(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "drafts.json")
+            with open(path, "w", encoding="utf-8") as file:
+                file.write('{"not": "a list"}')
+            self.assertEqual(bot.load_json(path, []), [])
+            backups = [name for name in os.listdir(directory)
+                       if name.startswith("drafts.json.corrupt-")]
+            self.assertEqual(len(backups), 1)
+
     def test_json_save_round_trips_complete_data(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "state.json")
