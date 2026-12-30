@@ -1251,8 +1251,16 @@ def refresh_drafts_dashboard(bot_state, chat_id=None):
 def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
     """Добавляет найденные новости в постоянную очередь черновиков."""
     drafts = load_json(DRAFTS_FILE, [])
-    existing_links = {str(d.get("link") or "") for d in drafts if d.get("link")}
-    existing_titles = [str(d.get("title") or "") for d in drafts if d.get("title")]
+    # Проверяем и опубликованную историю, и текущую очередь.
+    # Добавление в черновики не считается публикацией: удалённая новость
+    # сможет снова попасть в подборку, если источник всё ещё её предлагает.
+    existing_links = {
+        str(value) for value in (state.get("links", []) +
+        [d.get("link") for d in drafts]) if value
+    }
+    existing_titles = list(state.get("titles", [])) + [
+        str(d.get("title") or "") for d in drafts if d.get("title")
+    ]
     added = 0
     for entry in entries:
         link = str(entry.get("link") or "")
@@ -1277,14 +1285,10 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
         drafts.append(draft)
         if link:
             existing_links.add(link)
-            state["links"].append(link)
         if title:
             existing_titles.append(title)
-            state["titles"].append(norm(title))
-        state["headlines"].append(draft["headline"])
         added += 1
     save_json(DRAFTS_FILE, drafts)
-    save_state(state)
     if added:
         print("В очередь добавлено новостей:", added)
     refresh_drafts_dashboard(bot_state)
@@ -1296,8 +1300,12 @@ def queue_main(state, bot_state):
     now = time.time()
     next_publish = float(bot_state.get("next_publish_at") or 0)
     if not next_publish:
-        next_publish = now
+        # Первый запуск/обновление не должен публиковать сразу.
+        # Сначала собираем черновики, первая публикация — через час.
+        next_publish = now + AUTO_INTERVAL_SECONDS
         bot_state["next_publish_at"] = next_publish
+    if not bot_state.get("next_search_at"):
+        bot_state["next_search_at"] = now
     urgent_at = float(bot_state.get("urgent_publish_at") or 0)
     due_normal = now >= next_publish
     due_urgent = bool(urgent_at and now >= urgent_at)
@@ -1345,7 +1353,10 @@ def queue_main(state, bot_state):
 
     if not drafts:
         bot_state["urgent_publish_at"] = 0
-        bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+        # Если подошёл слот, но новостей нет, отложим слот на 10 минут.
+        # При обычном стартовом поиске часовой график не сдвигаем.
+        if due_normal or due_urgent:
+            bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
         bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
         refresh_drafts_dashboard(bot_state)
         print("Новостей пока нет. Повторный поиск через 10 минут.")
@@ -1375,7 +1386,8 @@ def queue_main(state, bot_state):
         bot_state["urgent_publish_at"] = 0
 
     if not drafts:
-        bot_state["next_publish_at"] = now + SEARCH_RETRY_SECONDS
+        # После публикации последнего черновика следующий слот остаётся часовым.
+        bot_state["next_publish_at"] = now + AUTO_INTERVAL_SECONDS
         bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
     else:
         bot_state["next_search_at"] = bot_state["next_publish_at"]
