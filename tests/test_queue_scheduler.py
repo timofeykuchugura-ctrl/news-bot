@@ -125,6 +125,36 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
 
+    def test_same_story_is_rejected_when_title_and_url_change(self):
+        first = {
+            "title": "Bluespy Studios releases official Draw a Lie Roblox version",
+            "summary": "Bluespy Studios unexpectedly launched the official Draw a Lie card party game on Roblox before its Steam release. Players bluff and redraw cards during rounds.",
+        }
+        second = {
+            "title": "Draw a Lie arrives on Roblox ahead of Steam",
+            "summary": "The official Draw a Lie card party game from Bluespy Studios is now available inside Roblox before Steam. Players bluff and redraw cards during rounds.",
+            "link": "https://different.example/news",
+            "headline": "Draw a Lie is now on Roblox",
+            "body": "The card party game lets players bluff and redraw cards.",
+        }
+        self.assertTrue(bot.is_duplicate_entry(second, [first]))
+
+    def test_draft_keeps_topic_emoji_and_story_text(self):
+        entry = dict(self.draft, headline_emoji="🎨",
+                     summary="Bluespy Studios launched Draw a Lie on Roblox before Steam.")
+        state = {"links": [], "titles": [], "headlines": [], "story_texts": []}
+        saved = {}
+        def capture(path, data):
+            saved["drafts"] = data
+        with patch.object(bot, "load_json", side_effect=lambda *args: []), \
+             patch.object(bot, "save_json", side_effect=capture), \
+             patch.object(bot, "resolve_image", return_value=None), \
+             patch.object(bot, "refresh_drafts_dashboard"):
+            added = bot.queue_add_entries([entry], state, {}, notify=False)
+        self.assertEqual(added, 1)
+        self.assertEqual(saved["drafts"][0]["headline_emoji"], "🎨")
+        self.assertIn("Draw a Lie", saved["drafts"][0]["story_text"])
+
 
 
 class ScheduledPublicationTests(unittest.TestCase):
