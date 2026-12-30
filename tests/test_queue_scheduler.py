@@ -21,6 +21,7 @@ class QueueSchedulerTests(unittest.TestCase):
 
     def run_queue(self, bot_state, drafts, make_entries=None):
         with patch.object(bot, "load_json", side_effect=[list(drafts), list(drafts)]), \
+             patch.object(bot, "load_scheduled", return_value=[]), \
              patch.object(bot, "save_json"), \
              patch.object(bot, "make_entries", return_value=make_entries or []), \
              patch.object(bot, "queue_add_entries"), \
@@ -123,6 +124,51 @@ class QueueSchedulerTests(unittest.TestCase):
             second = bot.queue_add_entries([entry], state, {}, notify=False)
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
+
+
+
+class ScheduledPublicationTests(unittest.TestCase):
+    def test_custom_time_parser_accepts_future_local_datetime(self):
+        future = (bot.datetime.now(bot.LOCAL_TZ) + bot.timedelta(days=2)).strftime("%d.%m.%Y %H:%M")
+        timestamp = bot.parse_local_schedule(future)
+        self.assertIsNotNone(timestamp)
+        self.assertGreater(timestamp, bot.time.time())
+
+    def test_custom_time_parser_rejects_past_and_invalid_values(self):
+        self.assertIsNone(bot.parse_local_schedule("01.01.2000 12:00"))
+        self.assertIsNone(bot.parse_local_schedule("not a date"))
+
+    def test_scheduling_moves_draft_to_persistent_scheduled_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            drafts_path = os.path.join(directory, "drafts.json")
+            scheduled_path = os.path.join(directory, "scheduled.json")
+            bot.save_json(drafts_path, [{"id": "d1", "headline": "Queued"}])
+            with patch.object(bot, "DRAFTS_FILE", drafts_path), \
+                 patch.object(bot, "SCHEDULED_FILE", scheduled_path), \
+                 patch.object(bot, "mark_preview"), \
+                 patch.object(bot, "refresh_drafts_dashboard"), \
+                 patch.object(bot, "tg"):
+                result = bot.schedule_draft("d1", bot.time.time() + 600, 123, {})
+            self.assertTrue(result)
+            self.assertEqual(bot.load_json(drafts_path, []), [])
+            scheduled = bot.load_json(scheduled_path, [])
+            self.assertEqual(len(scheduled), 1)
+            self.assertEqual(scheduled[0]["id"], "d1")
+            self.assertGreater(scheduled[0]["scheduled_at"], bot.time.time())
+
+    def test_due_scheduled_post_is_published_and_removed(self):
+        item = {"id": "s1", "headline": "Scheduled", "scheduled_at": bot.time.time() - 1}
+        with patch.object(bot, "load_scheduled", return_value=[item]), \
+             patch.object(bot, "publish", return_value=True), \
+             patch.object(bot, "mark_preview"), \
+             patch.object(bot, "record_published") as record, \
+             patch.object(bot, "save_json") as save:
+            bot.process_due_scheduled({})
+        record.assert_called_once()
+        save.assert_called_once()
+        self.assertEqual(save.call_args.args[1], [])
+
+
 
 
 if __name__ == "__main__":
