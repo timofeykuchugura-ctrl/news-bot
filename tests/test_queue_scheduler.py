@@ -245,7 +245,7 @@ class QueueSchedulerTests(unittest.TestCase):
             "id": "callback-error",
             "from": {"id": 123},
             "message": {"chat": {"id": 123, "type": "private"}},
-            "data": "spublish:scheduled-1",
+            "data": "scancel:scheduled-1",
         }
         with (
             patch.object(bot, "_process_admin_callback", side_effect=RuntimeError("test")),
