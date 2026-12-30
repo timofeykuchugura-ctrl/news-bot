@@ -29,7 +29,7 @@ class QueueSchedulerTests(unittest.TestCase):
              patch.object(bot, "mark_preview"), \
              patch.object(bot, "save_state"), \
              patch.object(bot, "publish", return_value=True) as publish:
-            bot.queue_main({}, bot_state)
+            bot.queue_main({"links": [], "titles": [], "headlines": []}, bot_state)
         return publish
 
     def test_first_start_only_searches_and_waits_one_hour(self):
