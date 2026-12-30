@@ -56,6 +56,7 @@ for _name in ("posted.json", "settings.json", "drafts.json", "bot_state.json"):
 STATE_FILE = data_path("posted.json")
 SETTINGS_FILE = data_path("settings.json")   # настройки
 DRAFTS_FILE = data_path("drafts.json")       # черновики
+SCHEDULED_FILE = data_path("scheduled.json") # запланированные публикации
 DATA_LOCK = threading.RLock()
 MANUAL_SEARCH_LOCK = threading.Lock()
 AUTO_INTERVAL_SECONDS = 60 * 60  # обычная публикация раз в час
