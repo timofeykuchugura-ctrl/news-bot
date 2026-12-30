@@ -1047,7 +1047,8 @@ def rewrite_many(items):
 Новости:
 {chr(10).join(blocks)}
 
-Ответь только JSON: {{"posts": [{{"headline": "заголовок до 90 символов", "body": "текст новости"}}]}}.
+Перед headline выбери ОДИН тематический эмодзи для новости: он должен точно подходить к её содержанию, не быть случайным или декоративным. Верни его отдельным полем headline_emoji (только один эмодзи). Не вставляй эмодзи в сам headline.
+Ответь только JSON: {{"posts": [{{"headline_emoji": "тематический эмодзи", "headline": "заголовок до 90 символов", "body": "текст новости"}}]}}.
 Верни ровно {len(items)} элементов в том же порядке."""
 
     posts = gemini_json(prompt).get("posts", [])
@@ -1082,7 +1083,8 @@ def rewrite_one(item, instruction=""):
 Заголовок: {item['title']}
 Текст: {item.get('body') or item['summary']}
 
-Ответь только JSON: {{"headline": "короткий заголовок до 90 символов", "body": "текст новости"}}."""
+Выбери ОДИН тематический эмодзи, который подходит именно к этой новости. Верни его отдельным полем headline_emoji; не вставляй эмодзи в headline.
+Ответь только JSON: {{"headline_emoji": "тематический эмодзи", "headline": "короткий заголовок до 90 символов", "body": "текст новости"}}."""
     return gemini_json(prompt)
 
 
@@ -1105,7 +1107,8 @@ def render_text(post, include_meta=False):
         f'<a href="{html.escape(FOOTER_URL, quote=True)}">'
         f"{html.escape(FOOTER_TEXT)}</a>"
     )
-    text = f"<b>{headline}</b>"
+    headline_emoji = html.escape(str(post.get("headline_emoji") or "📰").strip().split()[0])
+    text = f"{headline_emoji} <b>{headline}</b>"
     if body:
         text += f"\n\n{body}"
     if include_meta:
@@ -1191,6 +1194,7 @@ def make_entries(state):
             print(f"[skip] Пустая публикация: {item['title']}")
             continue
         entry = dict(item)
+        entry["headline_emoji"] = str(post.get("headline_emoji") or "📰").strip().split()[0]
         entry["headline"] = headline
         entry["body"] = body
         entries.append(entry)
@@ -1775,6 +1779,7 @@ def process_admin_message(message, state):
             body = str(rewritten.get("body") or "").strip()
             if not headline or not body:
                 raise ValueError("Пустой ответ Gemini")
+            draft["headline_emoji"] = str(rewritten.get("headline_emoji") or draft.get("headline_emoji") or "📰").strip().split()[0]
             draft["headline"] = headline[:90]
             draft["body"] = body[:900]
             if not update_draft_preview(draft):
