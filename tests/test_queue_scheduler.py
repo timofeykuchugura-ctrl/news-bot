@@ -325,5 +325,59 @@ class ScheduledPublicationTests(unittest.TestCase):
 
 
 
+class AdminResponsivenessTests(unittest.TestCase):
+    def test_telegram_api_calls_have_a_bounded_timeout(self):
+        response = type("Response", (), {"ok": True, "text": ""})()
+        with patch.object(bot.requests, "post", return_value=response) as post:
+            bot.tg("sendMessage", chat_id=123, text="test")
+        self.assertEqual(post.call_args.kwargs["timeout"], (3.05, 8))
+
+    def test_publish_callback_is_acknowledged_before_background_work(self):
+        callback = {
+            "id": "publish-callback",
+            "from": {"id": 123},
+            "message": {"chat": {"id": 123, "type": "private"}},
+            "data": "ok:draft-1",
+        }
+        with patch.object(bot, "callback_answer") as answer, \\
+             patch.object(bot.threading, "Thread") as thread, \\
+             patch.object(bot, "_process_admin_callback") as process:
+            bot.process_admin_callback(callback, {"sessions": {}})
+        answer.assert_called_once_with("publish-callback", "Публикую новость…")
+        thread.assert_called_once()
+        thread.return_value.start.assert_called_once()
+        process.assert_not_called()
+
+    def test_rewrite_message_is_dispatched_to_background_worker(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "Сделай короче",
+        }
+        state = {"sessions": {"123": {"mode": "rewrite", "draft_id": "draft-1"}}}
+        with patch.object(bot, "is_owner", return_value=True), \\
+             patch.object(bot, "load_json", return_value=[{"id": "draft-1"}]), \\
+             patch.object(bot, "tg"), \\
+             patch.object(bot.threading, "Thread") as thread:
+            bot.process_admin_message(message, state)
+        self.assertNotIn("123", state["sessions"])
+        thread.assert_called_once()
+        self.assertIs(thread.call_args.kwargs["target"], bot.rewrite_draft_worker)
+        thread.return_value.start.assert_called_once()
+
+    def test_draft_queue_display_is_dispatched_to_background_worker(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "🗂 Черновики",
+        }
+        with patch.object(bot, "is_owner", return_value=True), \\
+             patch.object(bot.threading, "Thread") as thread:
+            bot.process_admin_message(message, {"sessions": {}})
+        thread.assert_called_once()
+        self.assertIs(thread.call_args.kwargs["target"], bot.drafts_queue_worker)
+        thread.return_value.start.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
