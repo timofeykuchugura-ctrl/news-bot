@@ -1199,7 +1199,9 @@ def tg(method, **kwargs):
 
 def render_text(post, include_meta=False):
     headline = html.escape(str(post["headline"]).strip())
-    body = html.escape(str(post["body"]).strip())
+    # Keep poll reactions consistent in every post, including admin proposals and old drafts.
+    body_text = str(post["body"]).strip().replace("😊", "👍")
+    body = html.escape(body_text)
     footer = (
         f'<a href="{html.escape(FOOTER_URL, quote=True)}">'
         f"{html.escape(FOOTER_TEXT)}</a>"
