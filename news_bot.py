@@ -1410,7 +1410,6 @@ def queue_main(state, bot_state):
 
 
 # ========================= ЗАПЛАНИРОВАННЫЕ ПУБЛИКАЦИИ =========================
-SCHEDULED_FILE = data_path("scheduled_posts.json")
 LOCAL_TZ = ZoneInfo("Europe/Berlin")
 SCHEDULE_PRESETS = [
     ("Через 1 минуту", 60, "1m"), ("Через 30 минут", 1800, "30m"),
