@@ -407,6 +407,8 @@ def similar_story_title(first, second):
     overlap = len(common) / min(len(first_set), len(second_set))
     # Короткие названия уникальных игр/событий вроде «Draw a Lie»:
     # два совпавших смысловых слова могут быть достаточны.
+    if len(common) >= 3 and overlap >= 0.50 and "roblox" in common:
+        return True
     if len(common) >= 2 and overlap >= 0.80 and min(len(first_set), len(second_set)) <= 3:
         return True
     if len(common) < 3:
