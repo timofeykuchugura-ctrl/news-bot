@@ -1,0 +1,22 @@
+name: Validate Python
+
+on:
+  push:
+    branches:
+      - feature/timnews-admin-access
+  pull_request:
+    branches:
+      - feature/timnews-admin-access
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile bot
+        run: python -m py_compile news_bot.py
