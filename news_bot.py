@@ -1868,12 +1868,22 @@ def drafts_queue_worker(chat_id):
         if not drafts:
             tg("sendMessage", chat_id=chat_id,
                text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
-        refresh_drafts_dashboard(bot_state, chat_id, force_new=True)
+        refresh_drafts_dashboard(bot_state, chat_id)
         for draft in drafts:
             if not send_draft_preview(chat_id, draft):
                 tg("sendMessage", chat_id=chat_id,
                    text=f"⚠️ Не удалось показать карточку черновика: {draft.get('headline', 'Без заголовка')}")
-        save_json(DRAFTS_FILE, drafts)
+        # Merge preview message IDs into the latest queue snapshot. This avoids
+        # restoring a draft that another worker published or deleted meanwhile.
+        preview_by_id = {
+            item.get("id"): item.get("preview")
+            for item in drafts if item.get("id") and item.get("preview")
+        }
+        latest_drafts = load_json(DRAFTS_FILE, [])
+        for saved_draft in latest_drafts:
+            if saved_draft.get("id") in preview_by_id:
+                saved_draft["preview"] = preview_by_id[saved_draft["id"]]
+        save_json(DRAFTS_FILE, latest_drafts)
         # Do not save this worker's stale bot_state snapshot: the polling loop
         # may already have advanced the Telegram update offset.
     except Exception as error:
