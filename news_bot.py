@@ -1495,10 +1495,13 @@ def queue_main(state, bot_state):
         save_json(DRAFTS_FILE, drafts)
         bot_state["draft_previews_migrated"] = True
 
-    # Ищем новые материалы при каждом обычном или срочном слоте.
-    # Если очередь пуста, повторяем поиск каждые 10 минут.
-    # Поиск идёт и при выключенной автопубликации, даже если черновики уже есть.
-    should_search = due_normal or due_urgent or now >= float(bot_state.get("next_search_at") or 0)
+    # В обычном режиме ищем в слоты публикации и когда очередь пуста.
+    # В режиме черновиков продолжаем поиск каждые 10 минут, даже если очередь не пуста.
+    should_search = (
+        due_normal or due_urgent
+        or ((not auto_enabled or not drafts)
+            and now >= float(bot_state.get("next_search_at") or 0))
+    )
     if should_search:
         try:
             entries = make_entries(state)
