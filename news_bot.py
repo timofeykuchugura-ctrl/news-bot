@@ -2176,7 +2176,6 @@ def process_admin_message(message, state):
                 name="timnews-proposal",
                 daemon=True,
             ).start()
-            send_admin_menu(chat_id, "Панель управления.")
             return
         photos = message.get("photo") or []
         if photos:
