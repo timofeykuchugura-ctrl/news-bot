@@ -192,6 +192,7 @@ NEWS_SIGNAL = re.compile(
     r"adds?|added|rework(?:ed)?|overhaul|expansion|collab(?:oration)?|crossover|"
     r"events?|limited[- ]time|live now|"
     r"free (?:items?|ugc|avatars?|rewards?|pets?|skins?|accessor(?:y|ies)|gear|hats?|cosmetics?)|"
+    r"promo codes?|codes?|redeem|"
     r"tournaments?|quests?|challenges?|returns?|launch(?:es|ed)?|introduc(?:es|ed|ing)?|"
     r"most visited|most played|top[- ]?(?:playing|visited|trending)|rankings?|"
     r"visits?|player counts?|concurrent players|peak players|player record|"
@@ -282,8 +283,9 @@ PROMPT_CATEGORIES = """ГЛАВНЫЙ ПРИОРИТЕТ — то, что инт
 Слухи и утечки можно выбирать, только если они интересны игрокам и в публикации
 обязательно ясно обозначено, что это слух, утечка или неподтверждённая информация.
 
-НЕ ПОДХОДЯТ: гайды, туториалы, tier-листы, списки кодов, реклама, мерч, розыгрыши,
-конкурсы, подарочные карты, инструменты для разработчиков и новости игр не из Roblox.
+НЕ ПОДХОДЯТ: обычные гайды, туториалы, tier-листы, старые/необновлённые списки кодов,
+реклама, мерч, розыгрыши, конкурсы, подарочные карты, инструменты для разработчиков
+и новости игр не из Roblox. Свежие официальные коды с подтверждёнными наградами подходят.
 Предпочитай конкретные события, цифры и факты, а не общие рассуждения."""
 
 
@@ -804,8 +806,28 @@ def is_platform_story(title, summary, platform_source=False):
     return bool(PLATFORM_SIGNAL.search(text))
 
 
-def is_unwanted(title):
-    """Гайды, списки кодов, мерч, конкурсы и мероприятия вне игр."""
+def is_game_code_news(title, summary="", game=""):
+    """Свежие коды конкретной игры — отдельный допустимый тип новости."""
+    text = f"{title} {summary}"
+    game_name = norm(game or title)
+    is_dress_to_impress = "dress to impress" in game_name
+    has_code = bool(re.search(r"\b(codes?|redeem|promo codes?)\b", text, re.I))
+    has_freshness = bool(re.search(
+        r"\b(new|latest|updated|working|active|added|released|January|February|"
+        r"March|April|May|June|July|August|September|October|November|December|202[6-9])\b",
+        text, re.I,
+    ))
+    has_reward = bool(re.search(
+        r"\b(free|reward|rewards|items?|clothes|outfits?|dress|accessor(?:y|ies)|"
+        r"cosmetics?|diamonds?|cash|currency)\b", text, re.I,
+    ))
+    return is_dress_to_impress and has_code and has_freshness and has_reward
+
+
+def is_unwanted(title, game="", summary=""):
+    """Гайды, устаревшие списки кодов, мерч и конкурсы; свежие коды игры разрешены."""
+    if is_game_code_news(title, summary, game):
+        return False
     if GUIDE_RE.search(title) or OFFGAME_RE.search(title):
         return True
     if HOW_TO_RE.search(title) and not FREE_RE.search(title):
@@ -813,9 +835,11 @@ def is_unwanted(title):
     return False
 
 
-def has_real_news(title, summary):
-    """Нужно реальное событие: обновление, бесплатная вещь или ивент, а не реклама."""
+def has_real_news(title, summary, game=""):
+    """Нужно реальное событие: обновление, бесплатная вещь, подтверждённый код или ивент."""
     text = f"{title} {summary}"
+    if is_game_code_news(title, summary, game):
+        return True
     if not NEWS_SIGNAL.search(text):
         return False
     if PROMO_LANGUAGE.search(text) and not NEWS_SIGNAL.search(title):
@@ -856,7 +880,14 @@ def google_queries(popular):
     queries = list(GOOGLE_GENERIC_QUERIES)
     top = sorted(popular.items(), key=lambda kv: kv[1], reverse=True)[:GOOGLE_TOP_GAMES]
     for name, _players in top:
-        queries.append(f'Roblox "{name}" update OR event OR free')
+        queries.append(
+            f'Roblox "{name}" update OR event OR new items OR pets OR rewards'
+        )
+    # Более точечные запросы ищут содержимое обновлений, а не только факт их выхода.
+    queries.extend([
+        'Roblox "Adopt Me" new pets items eggs update event',
+        'Roblox "Dress to Impress" new codes free items rewards updated',
+    ])
     if ALLOW_BLOGGER_NEWS:
         queries += BLOGGER_QUERIES
         queries += [f'"{name}" Roblox YouTuber' for name in BLOGGERS[:BLOGGER_TOP]]
@@ -963,11 +994,11 @@ def collect(state):
                 elif not game:
                     stat["не про игру"] += 1
                     continue  # не про популярную игру и не новость платформы
-            if is_unwanted(title):
+            if is_unwanted(title, game, summary):
                 stat["гайд/мерч"] += 1
-                print(f"[skip] Гайд, коды, мерч или конкурс: {title}")
+                print(f"[skip] Гайд, устаревшие коды, мерч или конкурс: {title}")
                 continue
-            if not platform_story and not has_real_news(title, summary):
+            if not platform_story and not has_real_news(title, summary, game):
                 stat["не новость"] += 1
                 print(f"[skip] Не похоже на новость: {title}")
                 continue
@@ -1072,7 +1103,9 @@ def choose_many(items, state, count):
 {recent}
 
 Выбери до {count} подходящих новостей и расположи их по интересности и важности.
-Самую интересную поставь первой. Не отбрасывай материал только потому, что он не самый
+Самую интересную поставь первой. Для игровых обновлений предпочитай материалы,
+в которых перечислены конкретные новые предметы, питомцы, яйца, карты или активности.
+Свежие официальные коды с описанием награды тоже подходят. Не отбрасывай материал только потому, что он не самый
 интересный: если это реальная новость про Roblox или популярную игру Roblox, её можно
 сохранить в очередь для проверки администратором.
 Суды и юридические споры выбирай только если они напрямую и существенно влияют на игроков.
@@ -1124,9 +1157,11 @@ def rewrite_many(items):
 
     prompt = f"""Перепиши новости для русскоязычного Telegram-канала TIMNEWS про Roblox.
 Пиши коротко, живо и понятно обычным игрокам. Заголовок должен цеплять, но не преувеличивать.
-Текст новости — 1–3 коротких предложения, максимум 450 символов.
-Названия игр, героев и функций оставляй как в оригинале. Используй только подтверждённые
-факты из материала. Не придумывай цифры, статистику, даты, обещания разработчиков
+Текст новости — 1–4 коротких предложения, максимум 650 символов.
+Названия игр, питомцев, предметов, кодов, героев и функций оставляй как в оригинале.
+Если источник перечисляет новые предметы/питомцев/активности, обязательно назови их,
+а не ограничивайся фразой «вышло обновление». Для промокодов укажи сам код и награду.
+Используй только подтверждённые факты из материала. Не придумывай цифры, статистику, даты, обещания разработчиков
 или причины событий. Если информация не подтверждена, прямо назови её слухом/утечкой.
 Не делай юридические новости основой канала. Не добавляй ссылки, СМИ и источники в текст.
 
@@ -1163,7 +1198,9 @@ def rewrite_one(item, instruction=""):
     instruction = (instruction or "").strip()
     prompt = f"""Перепиши новость для русскоязычного Telegram-канала TIMNEWS про Roblox.
 Пиши коротко, живо и понятно игрокам. Заголовок интересный, но без кликбейта.
-Текст — 1–3 коротких предложения, максимум 450 символов.
+Текст — 1–4 коротких предложения, максимум 650 символов.
+Если материал описывает обновление, назови конкретные новые предметы, питомцев, карты
+или активности. Если это промокод, укажи код и подтверждённую награду.
 Используй только факты из материала: не придумывай статистику, даты, обещания или детали.
 Неподтверждённое обязательно обозначай как слух/утечку. Не делай суды основной темой.
 В конце обязательно добавь вопрос по конкретной новости и три разные по смыслу реакции.
@@ -1276,10 +1313,11 @@ def make_entries(state):
         return []
 
     for item in chosen:
-        if item.get("source") != "Google News" and len(item.get("summary", "")) < 400:
+        # Читаем первоисточник, чтобы извлечь конкретные названия новинок и наград.
+        if len(item.get("summary", "")) < 700:
             extra = article_text(item["link"])
             if extra:
-                item["summary"] = (item.get("summary", "") + " " + extra)[:2500]
+                item["summary"] = (item.get("summary", "") + " " + extra)[:3500]
 
     try:
         posts = rewrite_many(chosen)
@@ -1331,7 +1369,9 @@ def refresh_drafts_dashboard(bot_state, chat_id=None, force_new=False):
     drafts = load_json(DRAFTS_FILE, [])
     next_at = float(bot_state.get("next_publish_at") or 0)
     lines = [f"🗂 Черновики: {len(drafts)}"]
-    if next_at:
+    if not bot_state.get("auto_publish_enabled", True):
+        lines.append("⏸️ Автопубликация выключена — поиск продолжается, новые новости сохраняются в черновики.")
+    elif next_at:
         local_time = datetime.fromtimestamp(next_at, ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y в %H:%M")
         lines.append(f"🕒 Следующая публикация: {local_time}")
     if drafts:
@@ -1419,8 +1459,10 @@ def queue_add_entries(entries, state, bot_state, notify=True, chat_id=None):
 
 
 def queue_main(state, bot_state):
-    """Один плановый слот — одна публикация; очередь и расписание переживают рестарт."""
-    process_due_scheduled(state)
+    """Ищет новости постоянно; автопубликация зависит от сохранённого режима."""
+    auto_enabled = bool(bot_state.get("auto_publish_enabled", True))
+    if auto_enabled:
+        process_due_scheduled(state)
     now = time.time()
     next_publish = float(bot_state.get("next_publish_at") or 0)
     if bot_state.get("schedule_version") != 2:
@@ -1437,8 +1479,8 @@ def queue_main(state, bot_state):
     if not bot_state.get("next_search_at"):
         bot_state["next_search_at"] = now
     urgent_at = float(bot_state.get("urgent_publish_at") or 0)
-    due_normal = now >= next_publish
-    due_urgent = bool(urgent_at and now >= urgent_at)
+    due_normal = auto_enabled and now >= next_publish
+    due_urgent = auto_enabled and bool(urgent_at and now >= urgent_at)
     drafts = load_json(DRAFTS_FILE, [])
     # При первом запуске после обновления заменяем старые кнопки и добавляем
     # метаданные к уже существующим сообщениям черновиков.
@@ -1454,7 +1496,8 @@ def queue_main(state, bot_state):
 
     # Ищем новые материалы при каждом обычном или срочном слоте.
     # Если очередь пуста, повторяем поиск каждые 10 минут.
-    should_search = due_normal or due_urgent or (not drafts and now >= float(bot_state.get("next_search_at") or 0))
+    # Поиск идёт и при выключенной автопубликации, даже если черновики уже есть.
+    should_search = due_normal or due_urgent or now >= float(bot_state.get("next_search_at") or 0)
     if should_search:
         try:
             entries = make_entries(state)
@@ -1462,6 +1505,7 @@ def queue_main(state, bot_state):
         except Exception as error:
             print("Ошибка поиска и подготовки новостей:", error)
         bot_state["last_search_at"] = now
+        bot_state["next_search_at"] = now + SEARCH_RETRY_SECONDS
         drafts = load_json(DRAFTS_FILE, [])
 
     if not due_normal and not due_urgent:
@@ -1620,7 +1664,9 @@ def record_published(draft, state_data=None):
     save_state(state_data)
 
 
-def process_due_scheduled(state_data=None):
+def process_due_scheduled(state_data=None, allow_publish=True):
+    if not allow_publish:
+        return
     scheduled = load_scheduled()
     if not scheduled:
         return
@@ -1720,6 +1766,14 @@ def is_owner(user_id):
     return str(user_id) in OWNER_IDS
 
 
+def settings_keyboard():
+    return {"inline_keyboard": [
+        [{"text": "▶️ Включить", "callback_data": "mode_on"},
+         {"text": "⏸️ Отключить", "callback_data": "mode_off"}],
+        [{"text": "❌ Отмена", "callback_data": "mode_cancel"}],
+    ]}
+
+
 def admin_menu():
     return {"keyboard": [
         [{"text": "📰 Новости"}, {"text": "➕ Предложить новость"}],
@@ -1743,6 +1797,7 @@ def bot_state_load():
     data.setdefault("next_publish_at", 0)
     data.setdefault("urgent_publish_at", 0)
     data.setdefault("next_search_at", 0)
+    data.setdefault("auto_publish_enabled", True)
     data.setdefault("drafts_dashboard", None)
     return data
 
@@ -2013,9 +2068,27 @@ def process_admin_message(message, state):
            text="Пришли текст новости или ссылку с описанием. Можно добавить фото. Когда закончишь, нажми «Готово».",
            reply_markup=json.dumps(session_menu()))
     elif text == "📰 Новости":
-        tg("sendMessage", chat_id=chat_id, text="Раздел новостей TIMNEWS. Можно запустить поиск вручную.", reply_markup=json.dumps({"inline_keyboard": [[{"text": "🔄 Найти новости сейчас", "callback_data": "search_now"}]]}))
+        tg("sendMessage", chat_id=chat_id,
+           text=("Раздел новостей TIMNEWS. Бот ищет обновления игр и конкретные новинки: "
+                 "питомцев, предметы, события, награды и свежие промокоды. "
+                 "Поиск можно запустить вручную."),
+           reply_markup=json.dumps({"inline_keyboard": [[
+               {"text": "🔄 Найти новости сейчас", "callback_data": "search_now"}
+           ]]}))
     elif text == "⚙️ Настройки":
-        send_admin_menu(chat_id, "Расписание: одна публикация примерно раз в час. Если найдена действительно срочная новость, дополнительная публикация — через 30 минут.")
+        bot_state = bot_state_load()
+        enabled = bot_state.get("auto_publish_enabled", True)
+        status = (
+            "✅ Автоматическая публикация включена.\n\n"
+            "Расписание: одна публикация примерно раз в час. Если найдена действительно "
+            "срочная новость, дополнительная публикация — через 30 минут."
+            if enabled else
+            "⏸️ Автоматическая публикация выключена.\n\n"
+            "Бот продолжает искать новости и сохранять их в черновики. "
+            "В канал автоматически ничего не публикуется."
+        )
+        tg("sendMessage", chat_id=chat_id, text="⚙️ Режим работы TIMNEWS\n\n" + status,
+           reply_markup=json.dumps(settings_keyboard()))
     elif text == "🗂 Черновики":
         state["sessions"][user_id] = {"mode": "draft_select"}
         threading.Thread(
@@ -2120,6 +2193,36 @@ def _process_admin_callback(callback, state):
     # Каждый обработчик ниже сам отвечает конкретным результатом действия.
     # Не отправляем общий ответ заранее: он блокирует более полезное уведомление.
     action, _, draft_id = callback.get("data", "").partition(":")
+    if action == "mode_on":
+        already_enabled = bool(state.get("auto_publish_enabled", True))
+        state["auto_publish_enabled"] = True
+        if not already_enabled:
+            state["next_publish_at"] = time.time() + AUTO_INTERVAL_SECONDS
+            state["urgent_publish_at"] = 0
+            state["next_search_at"] = time.time()
+        callback_answer(callback_id, "Автопубликация включена")
+        tg("sendMessage", chat_id=callback_chat.get("id"),
+           text=("✅ TIMNEWS работает автоматически.\n\n"
+                 "Расписание: одна публикация примерно раз в час. Если найдена действительно "
+                 "срочная новость, дополнительная публикация — через 30 минут."),
+           reply_markup=json.dumps(admin_menu()))
+        return
+    if action == "mode_off":
+        state["auto_publish_enabled"] = False
+        state["urgent_publish_at"] = 0
+        callback_answer(callback_id, "Автопубликация выключена")
+        tg("sendMessage", chat_id=callback_chat.get("id"),
+           text=("⏸️ Автоматическая публикация выключена.\n\n"
+                 "TIMNEWS продолжает искать новости и присылать их в черновики. "
+                 "Публикаций в канал не будет."),
+           reply_markup=json.dumps(admin_menu()))
+        return
+    if action == "mode_cancel":
+        callback_answer(callback_id, "Настройки закрыты")
+        tg("sendMessage", chat_id=callback_chat.get("id"),
+           text="❌ Настройки закрыты. Режим работы не изменён.",
+           reply_markup=json.dumps(admin_menu()))
+        return
     if action == "search_now":
         callback_answer(callback_id, "Запускаю поиск новостей")
         threading.Thread(target=manual_search_worker, args=(callback_chat.get("id"), user_id), name="timnews-manual-search", daemon=True).start()
