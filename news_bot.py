@@ -1773,11 +1773,10 @@ def is_owner(user_id):
 
 
 def settings_keyboard():
-    return {"inline_keyboard": [
-        [{"text": "▶️ Включить", "callback_data": "mode_on"},
-         {"text": "⏸️ Отключить", "callback_data": "mode_off"}],
-        [{"text": "❌ Отмена", "callback_data": "mode_cancel"}],
-    ]}
+    return {"keyboard": [
+        [{"text": "▶️ Включить"}, {"text": "⏸️ Отключить"}],
+        [{"text": "❌ Отмена"}],
+    ], "resize_keyboard": True}
 
 
 def admin_menu():
@@ -2065,9 +2064,31 @@ def process_admin_message(message, state):
             target=dashboard_refresh_worker, args=(chat_id,),
             name="timnews-dashboard-refresh", daemon=True,
         ).start()
-    elif text in ("Отмена", "/cancel"):
+    elif text in ("Отмена", "❌ Отмена", "/cancel"):
         state["sessions"].pop(user_id, None)
         send_admin_menu(chat_id, "Действие отменено.")
+    elif text == "▶️ Включить":
+        already_enabled = bool(state.get("auto_publish_enabled", True))
+        state["auto_publish_enabled"] = True
+        if not already_enabled:
+            state["next_publish_at"] = time.time() + AUTO_INTERVAL_SECONDS
+            state["urgent_publish_at"] = 0
+            state["next_search_at"] = time.time()
+        save_state(state)
+        tg("sendMessage", chat_id=chat_id,
+           text=("✅ TIMNEWS работает автоматически.\n\n"
+                 "Расписание: одна публикация примерно раз в час. Если найдена действительно "
+                 "срочная новость, дополнительная публикация — через 30 минут."),
+           reply_markup=json.dumps(admin_menu()))
+    elif text == "⏸️ Отключить":
+        state["auto_publish_enabled"] = False
+        state["urgent_publish_at"] = 0
+        save_state(state)
+        tg("sendMessage", chat_id=chat_id,
+           text=("⏸️ Автоматическая публикация выключена.\n\n"
+                 "TIMNEWS продолжает искать новости и присылать их в черновики. "
+                 "Публикаций в канал не будет."),
+           reply_markup=json.dumps(admin_menu()))
     elif text in ("➕ Предложить новость", "/suggest"):
         state["sessions"][user_id] = {"mode": "proposal", "texts": [], "photo": None}
         tg("sendMessage", chat_id=chat_id,
