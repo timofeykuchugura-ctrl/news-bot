@@ -282,6 +282,36 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertIn("Пришли текст новости", send.call_args.kwargs["text"])
 
 
+class NewsProposalCompletionTests(unittest.TestCase):
+    def test_done_keeps_progress_message_without_sending_admin_panel(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "✅ Готово",
+        }
+        session = {"mode": "proposal", "texts": ["Новая новость Roblox"]}
+        state = {"sessions": {"123": session}}
+
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "tg") as send,
+            patch.object(bot, "send_admin_menu") as admin_menu,
+            patch.object(bot.threading, "Thread") as thread,
+        ):
+            bot.process_admin_message(message, state)
+
+        self.assertNotIn("123", state["sessions"])
+        send.assert_called_once()
+        self.assertEqual(
+            send.call_args.kwargs["text"],
+            "⏳ Принято! Обрабатываю предложение, проверяю материал и готовлю черновик. Это может занять немного времени.",
+        )
+        self.assertEqual(thread.call_count, 1)
+        self.assertIs(thread.call_args.kwargs["target"], bot.proposal_worker)
+        thread.return_value.start.assert_called_once()
+        admin_menu.assert_not_called()
+
+
 class DraftNumberSelectionTests(unittest.TestCase):
     def test_numeric_message_dispatches_selected_draft_worker(self):
         message = {
