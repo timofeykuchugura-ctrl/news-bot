@@ -24,15 +24,17 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 OWNER_IDS = {v.strip() for v in os.environ.get("OWNER_IDS", os.environ.get("OWNER_ID", "")).split(",") if v.strip()}
 OWNER_ID = next(iter(OWNER_IDS), "")
 
-# Модель можно поменять через GitHub Variables: GEMINI_MODEL.
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+# Основная модель — Gemini Helium (обновление поколения Gemini 4).
+# Если она временно недоступна для API-ключа, бот автоматически пробует
+# Hydrogen, затем Gemini 3.8 Flash и более лёгкую Flash-Lite.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-helium").strip()
 FALLBACK_MODELS = [
     model.strip()
     for model in os.environ.get(
         "GEMINI_FALLBACK_MODELS",
-        "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
+        "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.5-flash-lite",
     ).split(",")
-    if model.strip()
+    if model.strip() and model.strip() != GEMINI_MODEL
 ]
 
 # ========================= ПРАВИЛА И ИСТОЧНИКИ =========================
