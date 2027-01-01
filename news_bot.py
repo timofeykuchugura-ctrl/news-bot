@@ -1861,13 +1861,21 @@ def rewrite_draft_worker(chat_id, draft_id, instruction):
 
 
 def drafts_queue_worker(chat_id):
-    """Показывает карточки очереди вне основного обработчика обновлений."""
+    """Показывает карточки очереди и её нумерованный список."""
     try:
         drafts = load_json(DRAFTS_FILE, [])
         bot_state = bot_state_load()
         if not drafts:
             tg("sendMessage", chat_id=chat_id,
                text="📭 Черновик пустой. Новых подготовленных новостей пока нет.")
+        else:
+            numbered = ["🔢 Выбор черновика по номеру:"]
+            numbered.extend(
+                f"{index}. {str(draft.get('headline') or 'Без заголовка')[:100]}"
+                for index, draft in enumerate(drafts, 1)
+            )
+            numbered.append("\nОтправь номер, например 2, чтобы отдельно открыть нужную карточку.")
+            tg("sendMessage", chat_id=chat_id, text="\n".join(numbered))
         refresh_drafts_dashboard(bot_state, chat_id)
         for draft in drafts:
             if not send_draft_preview(chat_id, draft):
@@ -1890,6 +1898,32 @@ def drafts_queue_worker(chat_id):
         print("Draft queue display error:", error)
         tg("sendMessage", chat_id=chat_id,
            text="Не удалось загрузить черновики. Попробуй открыть раздел ещё раз.")
+
+
+def draft_select_worker(chat_id, number):
+    """Отправляет полную интерактивную карточку выбранного черновика."""
+    try:
+        drafts = load_json(DRAFTS_FILE, [])
+        if number < 1 or number > len(drafts):
+            tg("sendMessage", chat_id=chat_id,
+               text=f"Черновика №{number} нет в очереди. Открой «🗂 Черновики» и проверь список.")
+            return
+        draft = drafts[number - 1]
+        if not send_draft_preview(chat_id, draft):
+            tg("sendMessage", chat_id=chat_id,
+               text="Не удалось открыть карточку. Попробуй ещё раз.")
+            return
+        latest_drafts = load_json(DRAFTS_FILE, [])
+        preview = draft.get("preview")
+        for saved_draft in latest_drafts:
+            if saved_draft.get("id") == draft.get("id") and preview:
+                saved_draft["preview"] = preview
+                break
+        save_json(DRAFTS_FILE, latest_drafts)
+    except Exception as error:
+        print("Draft selection error:", error)
+        tg("sendMessage", chat_id=chat_id,
+           text="Не удалось открыть выбранный черновик. Попробуй ещё раз.")
 
 
 def scheduled_list_worker(chat_id):
@@ -1979,6 +2013,7 @@ def process_admin_message(message, state):
     elif text == "⚙️ Настройки":
         send_admin_menu(chat_id, "Расписание: одна публикация примерно раз в час. Если найдена действительно срочная новость, дополнительная публикация — через 30 минут.")
     elif text == "🗂 Черновики":
+        state["sessions"][user_id] = {"mode": "draft_select"}
         threading.Thread(
             target=drafts_queue_worker, args=(chat_id,),
             name="timnews-drafts-display", daemon=True,
@@ -1987,6 +2022,20 @@ def process_admin_message(message, state):
         threading.Thread(
             target=scheduled_list_worker, args=(chat_id,),
             name="timnews-scheduled-display", daemon=True,
+        ).start()
+    elif session.get("mode") == "draft_select":
+        if not text.isdigit():
+            tg("sendMessage", chat_id=chat_id,
+               text="Отправь номер черновика цифрами, например 2. Чтобы выйти, нажми «Отмена».")
+            return
+        number = int(text)
+        if number < 1:
+            tg("sendMessage", chat_id=chat_id,
+               text="Номер должен быть больше нуля. Отправь номер черновика ещё раз.")
+            return
+        threading.Thread(
+            target=draft_select_worker, args=(chat_id, number),
+            name="timnews-draft-select", daemon=True,
         ).start()
     elif session.get("mode") == "schedule_custom":
         scheduled_at = parse_local_schedule(text)
