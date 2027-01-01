@@ -305,11 +305,13 @@ class DraftNumberSelectionTests(unittest.TestCase):
             {"id": "d1", "headline": "First"},
             {"id": "d2", "headline": "Second"},
         ]
-        preview_draft = {"id": "d2", "headline": "Second",
-                         "preview": {"chat": 123, "msg_id": 456, "photo": False}}
+        def add_preview(chat_id, draft):
+            draft["preview"] = {"chat": chat_id, "msg_id": 456, "photo": False}
+            return True
+
         with (
             patch.object(bot, "load_json", side_effect=[drafts, drafts]),
-            patch.object(bot, "send_draft_preview", return_value=True) as send_preview,
+            patch.object(bot, "send_draft_preview", side_effect=add_preview) as send_preview,
             patch.object(bot, "save_json") as save,
         ):
             bot.draft_select_worker(123, 2)
