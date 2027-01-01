@@ -282,6 +282,52 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertIn("Пришли текст новости", send.call_args.kwargs["text"])
 
 
+class DraftNumberSelectionTests(unittest.TestCase):
+    def test_numeric_message_dispatches_selected_draft_worker(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "2",
+        }
+        state = {"sessions": {"123": {"mode": "draft_select"}}}
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot.threading, "Thread") as thread,
+        ):
+            bot.process_admin_message(message, state)
+        thread.assert_called_once()
+        self.assertIs(thread.call_args.kwargs["target"], bot.draft_select_worker)
+        self.assertEqual(thread.call_args.kwargs["args"], (123, 2))
+        thread.return_value.start.assert_called_once()
+
+    def test_selected_draft_worker_sends_full_preview_and_saves_preview_id(self):
+        drafts = [
+            {"id": "d1", "headline": "First"},
+            {"id": "d2", "headline": "Second"},
+        ]
+        preview_draft = {"id": "d2", "headline": "Second",
+                         "preview": {"chat": 123, "msg_id": 456, "photo": False}}
+        with (
+            patch.object(bot, "load_json", side_effect=[drafts, drafts]),
+            patch.object(bot, "send_draft_preview", return_value=True) as send_preview,
+            patch.object(bot, "save_json") as save,
+        ):
+            bot.draft_select_worker(123, 2)
+        send_preview.assert_called_once_with(123, drafts[1])
+        save.assert_called_once()
+        self.assertEqual(save.call_args.args[1][1]["preview"]["msg_id"], 456)
+
+    def test_selected_draft_worker_reports_out_of_range_number(self):
+        with (
+            patch.object(bot, "load_json", return_value=[{"id": "d1"}]),
+            patch.object(bot, "tg") as send,
+            patch.object(bot, "send_draft_preview") as preview,
+        ):
+            bot.draft_select_worker(123, 2)
+        preview.assert_not_called()
+        self.assertIn("Черновика №2 нет", send.call_args.kwargs["text"])
+
+
 class ScheduledPublicationTests(unittest.TestCase):
     def test_custom_time_parser_accepts_future_local_datetime(self):
         future = (bot.datetime.now(bot.LOCAL_TZ) + bot.timedelta(days=2)).strftime("%d.%m.%Y %H:%M")
