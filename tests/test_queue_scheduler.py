@@ -282,6 +282,52 @@ class QueueSchedulerTests(unittest.TestCase):
         self.assertIn("Пришли текст новости", send.call_args.kwargs["text"])
 
 
+class SettingsReplyKeyboardTests(unittest.TestCase):
+    def test_settings_buttons_are_reply_keyboard_not_inline(self):
+        keyboard = bot.settings_keyboard()
+        self.assertIn("keyboard", keyboard)
+        self.assertNotIn("inline_keyboard", keyboard)
+        labels = [button["text"] for row in keyboard["keyboard"] for button in row]
+        self.assertEqual(labels, ["▶️ Включить", "⏸️ Отключить", "❌ Отмена"])
+
+    def test_disable_button_from_bottom_keyboard_turns_off_auto_publish(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "⏸️ Отключить",
+        }
+        state = {"sessions": {}, "auto_publish_enabled": True}
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "save_state") as save,
+            patch.object(bot, "tg") as send,
+        ):
+            bot.process_admin_message(message, state)
+        self.assertFalse(state["auto_publish_enabled"])
+        self.assertEqual(state["urgent_publish_at"], 0)
+        save.assert_called_once_with(state)
+        self.assertIn("Публикаций в канал не будет", send.call_args.kwargs["text"])
+        self.assertEqual(send.call_args.kwargs["reply_markup"], __import__("json").dumps(bot.admin_menu()))
+
+    def test_enable_button_from_bottom_keyboard_turns_on_auto_publish(self):
+        message = {
+            "from": {"id": 123},
+            "chat": {"id": 123, "type": "private"},
+            "text": "▶️ Включить",
+        }
+        state = {"sessions": {}, "auto_publish_enabled": False}
+        with (
+            patch.object(bot, "is_owner", return_value=True),
+            patch.object(bot, "save_state") as save,
+            patch.object(bot, "tg") as send,
+        ):
+            bot.process_admin_message(message, state)
+        self.assertTrue(state["auto_publish_enabled"])
+        self.assertGreater(state["next_publish_at"], bot.time.time())
+        save.assert_called_once_with(state)
+        self.assertIn("TIMNEWS работает автоматически", send.call_args.kwargs["text"])
+
+
 class NewsProposalCompletionTests(unittest.TestCase):
     def test_done_keeps_progress_message_without_sending_admin_panel(self):
         message = {
