@@ -520,8 +520,10 @@ class PublicationModeTests(unittest.TestCase):
         }
 
     def test_settings_keyboard_has_enable_disable_and_cancel(self):
-        keyboard = bot.settings_keyboard()["inline_keyboard"]
-        labels = [button["text"] for row in keyboard for button in row]
+        keyboard = bot.settings_keyboard()
+        self.assertIn("keyboard", keyboard)
+        self.assertNotIn("inline_keyboard", keyboard)
+        labels = [button["text"] for row in keyboard["keyboard"] for button in row]
         self.assertEqual(labels, ["▶️ Включить", "⏸️ Отключить", "❌ Отмена"])
 
     def test_disable_turns_off_only_auto_publication(self):
