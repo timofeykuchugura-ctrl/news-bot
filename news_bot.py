@@ -2190,7 +2190,8 @@ def process_admin_message(message, state):
                 return
             state["sessions"].pop(user_id, None)
             tg("sendMessage", chat_id=chat_id,
-               text="⏳ Принято! Обрабатываю предложение, проверяю материал и готовлю черновик. Это может занять немного времени.")
+               text="⏳ Принято! Обрабатываю предложение, проверяю материал и готовлю черновик. Это может занять немного времени.",
+               reply_markup=json.dumps(admin_menu()))
             threading.Thread(
                 target=proposal_worker,
                 args=(chat_id, user_id, session, dict(state)),
