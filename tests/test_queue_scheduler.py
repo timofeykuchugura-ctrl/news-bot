@@ -434,5 +434,94 @@ class AdminResponsivenessTests(unittest.TestCase):
         thread.return_value.start.assert_called_once()
 
 
+class PublicationModeTests(unittest.TestCase):
+    def make_callback(self, action):
+        return {
+            "id": "mode-callback-" + action,
+            "from": {"id": 123},
+            "message": {"chat": {"id": 123, "type": "private"}},
+            "data": action,
+        }
+
+    def test_settings_keyboard_has_enable_disable_and_cancel(self):
+        keyboard = bot.settings_keyboard()["inline_keyboard"]
+        labels = [button["text"] for row in keyboard for button in row]
+        self.assertEqual(labels, ["▶️ Включить", "⏸️ Отключить", "❌ Отмена"])
+
+    def test_disable_turns_off_only_auto_publication(self):
+        state = {"sessions": {}, "auto_publish_enabled": True}
+        with patch.object(bot, "is_owner", return_value=True), \
+             patch.object(bot, "callback_answer"), \
+             patch.object(bot, "tg") as send:
+            bot._process_admin_callback(self.make_callback("mode_off"), state)
+        self.assertFalse(state["auto_publish_enabled"])
+        self.assertEqual(state["urgent_publish_at"], 0)
+        self.assertIn("продолжает искать новости", send.call_args.kwargs["text"])
+
+    def test_enable_restores_hourly_schedule(self):
+        state = {
+            "sessions": {}, "auto_publish_enabled": False,
+            "next_publish_at": 50, "urgent_publish_at": 900,
+        }
+        with patch.object(bot, "is_owner", return_value=True), \
+             patch.object(bot, "callback_answer"), \
+             patch.object(bot, "tg"), \
+             patch.object(bot.time, "time", return_value=1000):
+            bot._process_admin_callback(self.make_callback("mode_on"), state)
+        self.assertTrue(state["auto_publish_enabled"])
+        self.assertEqual(state["next_publish_at"], 1000 + bot.AUTO_INTERVAL_SECONDS)
+        self.assertEqual(state["urgent_publish_at"], 0)
+
+    def test_cancel_does_not_change_mode(self):
+        state = {"sessions": {}, "auto_publish_enabled": False}
+        with patch.object(bot, "is_owner", return_value=True), \
+             patch.object(bot, "callback_answer"), \
+             patch.object(bot, "tg"):
+            bot._process_admin_callback(self.make_callback("mode_cancel"), state)
+        self.assertFalse(state["auto_publish_enabled"])
+
+    def test_paused_mode_keeps_searching_with_existing_drafts_but_never_publishes(self):
+        now = bot.time.time()
+        draft = {"id": "draft-1", "headline": "Existing draft"}
+        bot_state = {
+            "auto_publish_enabled": False,
+            "schedule_version": 2,
+            "draft_previews_migrated": True,
+            "next_publish_at": now - 60,
+            "next_search_at": 0,
+            "urgent_publish_at": now - 60,
+        }
+        with (
+            patch.object(bot, "load_json", side_effect=[[draft], [draft]]),
+            patch.object(bot, "process_due_scheduled") as scheduled,
+            patch.object(bot, "make_entries", return_value=[{"headline": "New"}]) as search,
+            patch.object(bot, "queue_add_entries") as add,
+            patch.object(bot, "publish") as publish,
+            patch.object(bot, "refresh_drafts_dashboard"),
+            patch.object(bot, "save_json"),
+        ):
+            bot.queue_main(
+                {"links": [], "titles": [], "headlines": [], "story_texts": []},
+                bot_state,
+            )
+        scheduled.assert_not_called()
+        search.assert_called_once()
+        add.assert_called_once()
+        publish.assert_not_called()
+        self.assertGreater(bot_state["next_search_at"], now)
+
+    def test_due_scheduled_publications_can_be_paused(self):
+        with patch.object(bot, "load_scheduled") as load:
+            bot.process_due_scheduled(allow_publish=False)
+        load.assert_not_called()
+
+    def test_fresh_dress_to_impress_codes_are_not_filtered_as_guides(self):
+        title = "Dress to Impress new codes for free items"
+        summary = "New active codes reward players with free outfits and accessories."
+        self.assertTrue(bot.is_game_code_news(title, summary, "Dress to Impress"))
+        self.assertFalse(bot.is_unwanted(title, "Dress to Impress", summary))
+        self.assertTrue(bot.has_real_news(title, summary, "Dress to Impress"))
+
+
 if __name__ == "__main__":
     unittest.main()
