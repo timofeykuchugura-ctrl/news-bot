@@ -818,7 +818,7 @@ def is_game_code_news(title, summary="", game=""):
         text, re.I,
     ))
     has_reward = bool(re.search(
-        r"\b(free|reward|rewards|items?|clothes|outfits?|dress|accessor(?:y|ies)|"
+        r"(free|reward|rewards|items?|clothes|outfits?|accessor(?:y|ies)|
         r"cosmetics?|diamonds?|cash|currency)\b", text, re.I,
     ))
     return is_dress_to_impress and has_code and has_freshness and has_reward
@@ -974,7 +974,8 @@ def collect(state):
                 continue
 
             if is_google:
-                summary = title  # у Google News есть только заголовок
+                summary = strip_tags(entry.get("summary", "")) or title
+                summary = summary[:2500]
             else:
                 summary = strip_tags(entry.get("summary", ""))
                 for part in entry.get("content", []) or []:
