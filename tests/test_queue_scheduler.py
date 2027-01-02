@@ -299,7 +299,7 @@ class SettingsReplyKeyboardTests(unittest.TestCase):
         state = {"sessions": {}, "auto_publish_enabled": True}
         with (
             patch.object(bot, "is_owner", return_value=True),
-            patch.object(bot, "save_state") as save,
+            patch.object(bot, "bot_state_save") as save,
             patch.object(bot, "tg") as send,
         ):
             bot.process_admin_message(message, state)
@@ -318,7 +318,7 @@ class SettingsReplyKeyboardTests(unittest.TestCase):
         state = {"sessions": {}, "auto_publish_enabled": False}
         with (
             patch.object(bot, "is_owner", return_value=True),
-            patch.object(bot, "save_state") as save,
+            patch.object(bot, "bot_state_save") as save,
             patch.object(bot, "tg") as send,
         ):
             bot.process_admin_message(message, state)
