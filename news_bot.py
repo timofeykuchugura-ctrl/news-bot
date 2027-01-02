@@ -2074,7 +2074,7 @@ def process_admin_message(message, state):
             state["next_publish_at"] = time.time() + AUTO_INTERVAL_SECONDS
             state["urgent_publish_at"] = 0
             state["next_search_at"] = time.time()
-        save_state(state)
+        bot_state_save(state)
         tg("sendMessage", chat_id=chat_id,
            text=("✅ TIMNEWS работает автоматически.\n\n"
                  "Расписание: одна публикация примерно раз в час. Если найдена действительно "
@@ -2083,7 +2083,7 @@ def process_admin_message(message, state):
     elif text == "⏸️ Отключить":
         state["auto_publish_enabled"] = False
         state["urgent_publish_at"] = 0
-        save_state(state)
+        bot_state_save(state)
         tg("sendMessage", chat_id=chat_id,
            text=("⏸️ Автоматическая публикация выключена.\n\n"
                  "TIMNEWS продолжает искать новости и присылать их в черновики. "
